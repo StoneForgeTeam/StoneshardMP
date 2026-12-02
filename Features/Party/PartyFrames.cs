@@ -50,7 +50,7 @@ public sealed class PartyFrames
         _settings = settings;
         _inSharedWorld = inSharedWorld;
         _screen = context.UI.Hud;
-        _tab = _screen.Add(new PartyTab(this) { Visible = false });
+        _tab = _screen.Add(new PartyTab(this, context.Localization) { Visible = false });
         session.On<PartyPacket>((from, packet) => from.Party = PartyInfo.Parse(packet.Values));
         // (A newcomer gets ours at once.)
         session.PlayerJoined += _ => _sent = "";
@@ -101,7 +101,7 @@ public sealed class PartyFrames
             {
                 if (frame != null)
                     _screen.Remove(frame);
-                _frames[player.Slot] = frame = _screen.Add(new PartyFrame(player));
+                _frames[player.Slot] = frame = _screen.Add(new PartyFrame(player, _context.Localization));
             }
             frame.X = x;
             frame.Y = y;

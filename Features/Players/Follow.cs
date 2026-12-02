@@ -26,6 +26,7 @@ public sealed class Follow
     private readonly ModContext _context;
     private readonly Session _session;
     private readonly PlayerManager _players;
+    private ModLocalization Texts => _context.Localization;
     // Who we follow (null: nobody); the click that chose it (gone by our Step) isn't one to stop it.
     private int? _following;
     private bool _skipClick;
@@ -47,9 +48,9 @@ public sealed class Follow
                 return;
             string name = NameOf(slot.AsInt);
             if (_following == slot.AsInt)
-                menu.Add("Stop following", _ => Set(null), index: 0, hover: $"Stop walking after {name}");
+                menu.Add(Texts.Get("follow.menu.stop"), _ => Set(null), index: 0, hover: Texts.Get("follow.hover.stop", name));
             else
-                menu.Add("Follow", _ => Set(slot.AsInt), index: 0, hover: $"Walk after {name} wherever they go - click anywhere to stop");
+                menu.Add(Texts.Get("follow.menu"), _ => Set(slot.AsInt), index: 0, hover: Texts.Get("follow.hover", name));
         });
         // (Our player's Step: where the game moves it.)
         context.OnCode("gml_Object_o_player_Step_0", after: (self, _) => Step(self));
@@ -82,13 +83,13 @@ public sealed class Follow
         // (A fight's begun - an enemy's after us: interrupted, as the game's own walking is.)
         if (++_frame % 10 == 0 && StoneForge.Player.InCombat)
         {
-            Set(null, "an enemy's after us");
+            Set(null, Texts.Get("follow.stop.enemy"));
             return;
         }
         RemotePlayer? them = _session.Players.FirstOrDefault(p => p.Slot == slot);
         if (them == null)
         {
-            Set(null, "they left the game");
+            Set(null, Texts.Get("follow.stop.left"));
             return;
         }
         string? here = OurPlayer.State()?.Place;
@@ -125,7 +126,7 @@ public sealed class Follow
             if (_arrivedAt == 0)
                 _arrivedAt = now;
             if (now - _arrivedAt > ArriveWaitMs)
-                Set(null, $"lost {them.Name}");
+                Set(null, Texts.Get("follow.stop.lost", them.Name));
             return;
         }
         // (A moment's grace: their state may just be late.)
@@ -133,7 +134,7 @@ public sealed class Follow
             return;
         if (now - _goneAt > LeaveGiveUpMs || _seen is not { } seen)
         {
-            Set(null, $"couldn't follow {them.Name} out");
+            Set(null, Texts.Get("follow.stop.exitFailed", them.Name));
             return;
         }
         if (now - _sentAt < ResendMs || !Idle(me))
@@ -143,7 +144,7 @@ public sealed class Follow
         if (!door.IsNone && door.Exists
             && new Point(door.Get("x").AsReal, door.Get("y").AsReal).DistanceTo(seen.Center) <= ExitReach)
         {
-            _context.Log($"Following {them.Name} out by {Gm.ObjectGetName(door.Get("object_index").AsInt)}");
+            _context.Log(Texts.Get("follow.log.exitDoor", them.Name, Gm.ObjectGetName(door.Get("object_index").AsInt)));
             Exits.Use(door);
             return;
         }
@@ -153,7 +154,7 @@ public sealed class Follow
             StoneForge.Player.WalkTo(seen);
             return;
         }
-        _context.Log($"Following {them.Name} off the edge of the area");
+        _context.Log(Texts.Get("follow.log.exitEdge", them.Name));
         StoneForge.Player.CrossAreaEdge();
     }
 
@@ -172,15 +173,17 @@ public sealed class Follow
     private void Set(int? slot, string? why = null)
     {
         if (_following is { } was && was != slot)
-            _context.Log($"Stopped following {NameOf(was)}{(why != null ? ": " + why : "")}");
+            _context.Log(why != null
+                ? Texts.Get("follow.log.stopped.why", NameOf(was), why)
+                : Texts.Get("follow.log.stopped", NameOf(was)));
         _following = slot;
         _lastSent = _seen = null;
         _seenIn = null;
         _sentAt = _goneAt = _arrivedAt = 0;
         _skipClick = true;
         if (slot is { } now)
-            _context.Log($"Following {NameOf(now)} - click anywhere to stop");
+            _context.Log(Texts.Get("follow.log.started", NameOf(now)));
     }
 
-    private string NameOf(int slot) => _session.Players.FirstOrDefault(p => p.Slot == slot)?.Name ?? "them";
+    private string NameOf(int slot) => _session.Players.FirstOrDefault(p => p.Slot == slot)?.Name ?? Texts.Get("follow.them");
 }

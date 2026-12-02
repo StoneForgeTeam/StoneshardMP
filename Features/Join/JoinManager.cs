@@ -53,6 +53,7 @@ public sealed class JoinManager
     private readonly Session _session;
     private readonly Func<string> _playerName;
     private readonly WorldSlots _slots;
+    private ModLocalization Texts => _context.Localization;
     // Host: who's asked to join (by session slot), and whether they've been told to wait; characters sent before we were
     // in a world to keep them in (by world slot: who sent it, and it).
     private readonly Dictionary<int, (string Name, bool Told)> _requests = new();
@@ -181,7 +182,7 @@ public sealed class JoinManager
     /// somewhere else.</summary>
     public bool InSharedWorld => _session.Mode != Session.SessionMode.Client || ClientInWorld;
 
-    private string HostName => _session.Players.FirstOrDefault(p => p.Slot == 0)?.Name ?? "the host";
+    private string HostName => _session.Players.FirstOrDefault(p => p.Slot == 0)?.Name ?? Texts.Get("world.theHost");
 
     /// <summary>The world slot we play: 0 for the host (or alone); a client's, as the host said (WorldSlots).</summary>
     public int WorldSlot => _session.Mode == Session.SessionMode.Client ? _worldSlot : 0;
@@ -226,9 +227,9 @@ public sealed class JoinManager
         {
             _disconnecting = false;
             if (_session.Mode == Session.SessionMode.Client)
-                _session.Stop("Disconnected");
+                _session.Stop(Texts.Get("menu.disconnected"));
             else if (_session.Mode == Session.SessionMode.Host)
-                _session.Stop("Stopped hosting");
+                _session.Stop(Texts.Get("menu.stopHosted"));
         }
         // Back to the menu - the host left its world, or is gone - whatever our session's doing now. Tried each frame
         // until it's under way: the game refuses a room change mid-conversation or mid-cutscene (the new character's
@@ -265,7 +266,7 @@ public sealed class JoinManager
         if (_session.Mode != Session.SessionMode.Host || Checkpoints.Of(0) is null || _respawning)
             return false;
         _respawning = true;
-        StoneForge.Blackout.Show("Returning to your last save...");
+        StoneForge.Blackout.Show(Texts.Get("world.returning"));
         return true;
     }
 
@@ -528,7 +529,7 @@ public sealed class JoinManager
         _reloading = true;
         _calm = 0;
         _saveNow = false;
-        Status = $"Returning to {HostName}'s last save...";
+        Status = Texts.Get("world.returningTo", HostName);
         Blackout();
         Ask();
     }
@@ -548,7 +549,7 @@ public sealed class JoinManager
         // world.)
         if (role == EscRole.Client)
             EscMenu.RemoveButton(_context, EscButton.LoadGame);
-        EscMenu.AddButton(_context, "Disconnect", ConfirmDisconnect);
+        EscMenu.AddButton(_context, Texts.Get("button.disconnect"), ConfirmDisconnect);
     }
 
     // Host: a save is loading (scr_slotLoad - from the Esc menu or the main menu). Everyone in the session reloads into it
@@ -644,7 +645,7 @@ public sealed class JoinManager
     private void Ask()
     {
         _state = ClientState.Asked;
-        Status = $"Asking to join {HostName}'s world...";
+        Status = Texts.Get("world.asking", HostName);
         _session.Send(new JoinRequestPacket(_playerName()), to: 0);
     }
 
@@ -658,12 +659,12 @@ public sealed class JoinManager
         {
             case JoinReply.Wait:
                 Status = _reloading
-                    ? $"{HostName} is loading a save..."
-                    : $"Waiting for {HostName} to start or load a game...";
+                    ? Texts.Get("world.hostLoading", HostName)
+                    : Texts.Get("world.waiting", HostName);
                 break;
             case JoinReply.MakeCharacter when Gm.InMainMenu:
                 _state = ClientState.MakingCharacter;
-                Status = $"Making your character for {HostName}'s world";
+                Status = Texts.Get("world.makingCharacter", HostName);
                 _startNew = true;
                 break;
             case JoinReply.MakeCharacter when _reloading:
@@ -673,13 +674,13 @@ public sealed class JoinManager
                 _state = ClientState.Idle;
                 _leave = true;
                 _askOnMenu = true;
-                Status = $"No character of yours in {HostName}'s save - back to the main menu to make one";
+                Status = Texts.Get("world.noCharacter", HostName);
                 break;
             case JoinReply.MakeCharacter:
-                Status = $"New to {HostName}'s world: go back to the main menu to make your character";
+                Status = Texts.Get("world.newCharacter", HostName);
                 break;
             case JoinReply.WorldFollows:
-                Status = $"Receiving {HostName}'s world...";
+                Status = Texts.Get("world.receiving", HostName);
                 break;
         }
     }
@@ -699,7 +700,7 @@ public sealed class JoinManager
         _state = ClientState.Idle;
         _calm = 0;
         Ask();
-        Status = $"{HostName} left their world - waiting for them to play again...";
+        Status = Texts.Get("world.hostLeft", HostName);
     }
 
     // The host is loading a save: stay in game and ask again - its world, once it's up, loads in place (Received, then
@@ -714,7 +715,7 @@ public sealed class JoinManager
         if (_reloading)
             Blackout();
         Ask();
-        Status = $"{HostName} is loading a save...";
+        Status = Texts.Get("world.hostLoading", HostName);
     }
 
     // Fade to black and hold it while the host loads (the game's black overlay: it fades in and stays, and the room
@@ -740,7 +741,7 @@ public sealed class JoinManager
         string save = JoinCompression.Decompress(packet.Save);
         if (!JoinSave.SetPending(save, HostName))
         {
-            Status = $"{HostName}'s world arrived damaged - leave and join again";
+            Status = Texts.Get("world.damaged", HostName);
             _context.Log($"{HostName}'s world didn't read ({save.Length} characters): {JoinSave.WhyUnreadable(save)}"
                 + $" - kept as {JoinSave.KeepUnreadable(save)}");
             // (Reloading behind the black screen: not left there - back to the main menu.)
@@ -755,7 +756,7 @@ public sealed class JoinManager
         }
         _state = ClientState.Received;
         _calm = 0;
-        Status = $"Received {HostName}'s world - loading...";
+        Status = Texts.Get("world.received", HostName);
     }
 
     private void ClientTick()
@@ -786,7 +787,7 @@ public sealed class JoinManager
                 if (_calm >= CalmFrames && JoinSave.StartLoad())
                 {
                     _state = ClientState.Loading;
-                    Status = $"Joining {HostName}'s world";
+                    Status = Texts.Get("world.joining", HostName);
                 }
                 break;
             case ClientState.Loading:
@@ -797,7 +798,7 @@ public sealed class JoinManager
                     // (Its black went with the room change that loaded the host's world.)
                     _blackedOut = false;
                     _nextRefresh = DateTime.UtcNow + RefreshEvery;
-                    Status = $"In {HostName}'s world";
+                    Status = Texts.Get("world.inWorld", HostName);
                 }
                 break;
         }
@@ -831,7 +832,7 @@ public sealed class JoinManager
             _session.Send(new JoinCharacterPacket(_playerName(), JoinCompression.Compress(character)), to: 0);
         if (_state == ClientState.MakingCharacter)
         {
-            Status = $"Character made - joining {HostName}'s world...";
+            Status = Texts.Get("world.characterMade", HostName);
             Ask();
         }
         if (_state != ClientState.InWorld)

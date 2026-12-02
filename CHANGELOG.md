@@ -3,6 +3,14 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Added: the multiplayer settings have a tab of their own in the game's Settings menu** (Esc -> Settings), next to
+  the game's own tabs, as UI+ adds its "UI+": your name and name tags, party frames, and the host's port and player
+  limit. The tab places itself below whatever tabs are already in the column - the game's own and other mods' (MSL's,
+  UI+'s) - rather than a fixed slot, and its texts follow the game's language (English and Chinese). They're
+  still on the mod's page in the Mods window too, and both show the same settings.
+
 ## 0.6.1
 
 - **Fixed: places another player found stayed a "special location" on your map** (#62), with that as their name

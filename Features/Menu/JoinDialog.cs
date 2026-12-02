@@ -10,13 +10,15 @@ public sealed class JoinDialog : UIWindow
 {
     private readonly Session _session;
     private readonly MpSettings _settings;
+    private readonly ModLocalization _texts;
     private readonly Func<string> _playerName;
     private UITextBox _address = null!;
 
-    public JoinDialog(Session session, MpSettings settings, Func<string> playerName)
+    public JoinDialog(Session session, MpSettings settings, ModLocalization texts, Func<string> playerName)
     {
         _session = session;
         _settings = settings;
+        _texts = texts;
         _playerName = playerName;
         FrameSprite = (int)Sprite.s_skill_confirm_panel;
         ContentInsets = new UIInsets(26, 26, 26, 7);
@@ -25,13 +27,13 @@ public sealed class JoinDialog : UIWindow
 
     protected override void OnOpen()
     {
-        Content.Add(new UILabel($"Join a game - the host's address (port {_settings.Port.Value:0}):", 0, 6) { Width = Content.Width, Align = Draw.AlignCenter });
+        Content.Add(new UILabel(_texts.Get("join.title", _settings.Port.Value), 0, 6) { Width = Content.Width, Align = Draw.AlignCenter });
         _address = Content.Add(new UITextBox((Content.Width - 180) / 2, 24, 180, _settings.JoinAddress.Value, "127.0.0.1") { MaxLength = 64 });
         _address.Submitted += _ => Join();
         _address.Focus();
         var buttons = Content.Add(new UIButtonRow(0, 64, Content.Width) { Positions = new double[] { 27, 129 } });
-        buttons.Add("Join", Join);
-        buttons.Add("Cancel", Close);
+        buttons.Add(_texts.Get("button.join"), Join);
+        buttons.Add(_texts.Get("button.cancel"), Close);
     }
 
     private void Join()

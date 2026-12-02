@@ -17,23 +17,25 @@ internal sealed class PartyFrame : UIElement
     // Assets by name (heads, bars, effect icons), looked up once: -1 for none.
     private static readonly Dictionary<string, int> Assets = new();
 
-    public PartyFrame(RemotePlayer player)
+    public PartyFrame(RemotePlayer player, ModLocalization texts)
     {
         Player = player;
+        _texts = texts;
         Width = PartyFrames.FrameWidth;
         Height = PartyFrames.FrameHeight;
     }
 
     public RemotePlayer Player { get; }
+    private readonly ModLocalization _texts;
 
     protected override void OnUpdate(double deltaTime)
     {
         // Hovered: their level, whether they're fighting, and their ping (the host's to them, or ours to the host).
         var lines = new List<string> { Player.Name };
         if (Player.Party is { Level: > 0 } party)
-            lines.Add($"Level {party.Level}" + (party.InCombat ? " - in combat" : ""));
+            lines.Add(_texts.Get(party.InCombat ? "party.frame.levelCombat" : "party.frame.level", party.Level));
         if (Player.Ping >= 0)
-            lines.Add($"Ping {Player.Ping} ms");
+            lines.Add(_texts.Get("party.frame.ping", Player.Ping));
         Tooltip = string.Join("\n", lines);
     }
 
@@ -70,7 +72,7 @@ internal sealed class PartyFrame : UIElement
         string name = Player.Name.Length > 14 ? Player.Name[..13] + "." : Player.Name;
         Text(x + 40, y + 5, name, party?.InCombat == true && inWorld ? CombatRed : Gold, Draw.AlignLeft, Draw.AlignTop, GameFont.Default);
         if (coma)
-            Text(x + Width - 30, y + 5, "Unconscious", Coma, Draw.AlignRight, Draw.AlignTop, GameFont.Default);
+            Text(x + Width - 30, y + 5, _texts.Get("party.frame.unconscious"), Coma, Draw.AlignRight, Draw.AlignTop, GameFont.Default);
         else if (party is { Level: > 0 })
             Text(x + Width - 30, y + 5, "Lv " + party.Level, Grey, Draw.AlignRight, Draw.AlignTop, GameFont.Default);
 
@@ -87,10 +89,10 @@ internal sealed class PartyFrame : UIElement
             Bar(x + 40, y + 18, barWidth, healthPart, "s_holdbar", "s_healthbar", $"{Math.Round(state.Health)}/{maxHealth}");
             Bar(x + 40, y + 29, barWidth, state.Energy / maxEnergy, "s_holdbar_mana", "s_hp_n", $"{Math.Round(state.Energy)}/{maxEnergy}");
             if (quiet)
-                Text(x + 40 + barWidth / 2, y + 26, "no word", Grey, Draw.AlignCenter, Draw.AlignMiddle, GameFont.Default);
+                Text(x + 40 + barWidth / 2, y + 26, _texts.Get("party.frame.noWord"), Grey, Draw.AlignCenter, Draw.AlignMiddle, GameFont.Default);
         }
         else
-            Text(x + 40, y + 22, "not in the world yet", Grey, Draw.AlignLeft, Draw.AlignTop, GameFont.Default);
+            Text(x + 40, y + 22, _texts.Get("party.frame.notInWorld"), Grey, Draw.AlignLeft, Draw.AlignTop, GameFont.Default);
 
         DrawCompass(x + Width - 15, y + 25, y + Height - 3, inWorld && !quiet ? state : null, OurPlayer.State());
     }

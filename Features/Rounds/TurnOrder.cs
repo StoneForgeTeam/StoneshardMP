@@ -20,17 +20,19 @@ internal sealed class TurnOrder : UIElement
     private readonly TurnRounds _rounds;
     private readonly Session _session;
     private readonly Func<int> _playerObject;
+    private readonly ModLocalization _texts;
     // The carousel: how many portraits, and where it's turned to (eased towards whose turn it is).
     private int _count;
     private double _pos;
     // Assets by name, looked up once (-1: none).
     private readonly Dictionary<string, int> _assets = new();
 
-    public TurnOrder(TurnRounds rounds, Session session, Func<int> playerObject)
+    public TurnOrder(TurnRounds rounds, Session session, Func<int> playerObject, ModLocalization texts)
     {
         _rounds = rounds;
         _session = session;
         _playerObject = playerObject;
+        _texts = texts;
         HitTest = false;
     }
 
@@ -62,11 +64,11 @@ internal sealed class TurnOrder : UIElement
         string title;
         int titleColour;
         if (current == enemies)
-            (title, titleColour) = ("ENEMIES' TURN", Orange);
+            (title, titleColour) = (_texts.Get("turns.enemiesTurn"), Orange);
         else if (seats[current].Slot == _session.Slot)
-            (title, titleColour) = ("YOUR TURN", Lime);
+            (title, titleColour) = (_texts.Get("turns.yourTurn"), Lime);
         else
-            (title, titleColour) = (_rounds.NameOf(seats[current].Slot).ToUpperInvariant() + "'S TURN", Yellow);
+            (title, titleColour) = (_texts.Get("turns.playerTurn", _rounds.NameOf(seats[current].Slot).ToUpperInvariant()), Yellow);
 
         // The carousel turns towards the current one (forward, the short way round).
         double diff = ((current - _pos) % count + count) % count;
@@ -124,10 +126,10 @@ internal sealed class TurnOrder : UIElement
     private string Why()
     {
         if (_rounds.Reason != TurnReason.None)
-            return TurnReasons.Say(_rounds.Reason, null);
+            return TurnReasons.Say(_texts, _rounds.Reason, null);
         foreach (var seat in _rounds.Seats)
             if (seat.Slot != _session.Slot && (TurnReason)seat.Reason != TurnReason.None)
-                return TurnReasons.Say((TurnReason)seat.Reason, _rounds.NameOf(seat.Slot));
+                return TurnReasons.Say(_texts, (TurnReason)seat.Reason, _rounds.NameOf(seat.Slot));
         return "";
     }
 

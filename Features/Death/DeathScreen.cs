@@ -15,13 +15,15 @@ public sealed class DeathScreen : UIElement
     // (The game's own buttons fade in about a second in.)
     private const double AppearAfter = 1.1;
 
+    private readonly ModLocalization _texts;
     private readonly Func<string> _host;
     private readonly UIButton _respawn, _load, _disconnect;
     private double _shownFor;
     private bool _isHost;
 
-    public DeathScreen(Func<string> host, Action<Choice> choose)
+    public DeathScreen(ModLocalization texts, Func<string> host, Action<Choice> choose)
     {
+        _texts = texts;
         _host = host;
         Anchor = UIAnchor.Center;
         Width = ButtonWidth;
@@ -29,12 +31,9 @@ public sealed class DeathScreen : UIElement
         // (A little below the middle: under the game's "You died".)
         Y = 40;
         Visible = false;
-        _respawn = Add(new UIButton("Respawn", 0, 0, ButtonWidth, ButtonHeight, () => choose(Choice.Respawn)));
-        _load = Add(new UIButton("Load", 0, ButtonHeight + Gap, ButtonWidth, ButtonHeight, () => choose(Choice.Load))
-        {
-            Tooltip = "Load a save. Everyone in your world loads it with you, as that save has them.",
-        });
-        _disconnect = Add(new UIButton("Disconnect", 0, ButtonHeight + Gap, ButtonWidth, ButtonHeight, () => choose(Choice.Disconnect)));
+        _respawn = Add(new UIButton("", 0, 0, ButtonWidth, ButtonHeight, () => choose(Choice.Respawn)));
+        _load = Add(new UIButton("", 0, ButtonHeight + Gap, ButtonWidth, ButtonHeight, () => choose(Choice.Load)));
+        _disconnect = Add(new UIButton("", 0, ButtonHeight + Gap, ButtonWidth, ButtonHeight, () => choose(Choice.Disconnect)));
     }
 
     /// <summary>Shown, for a client or the host; canRespawn: whether there's a save to come back to (the host may have
@@ -43,15 +42,17 @@ public sealed class DeathScreen : UIElement
     {
         _isHost = isHost;
         _shownFor = 0;
+        _respawn.Text = _texts.Get("death.respawn");
+        _load.Text = _texts.Get("death.load");
+        _disconnect.Text = _texts.Get("button.disconnect");
         _respawn.Enabled = canRespawn;
-        _respawn.Tooltip = !canRespawn ? "Nothing to come back to: this world hasn't been saved yet."
-            : isHost ? "Wake where you last saved, as you were then - the world goes on as it is, and the others stay as "
-                + "they are. Everything you picked up since - carried or worn - has dropped where you died."
-            : $"Wake where {_host()} last saved, as you were then. Everything you picked up since - carried or worn - has "
-                + "dropped where you died.";
+        _respawn.Tooltip = !canRespawn ? _texts.Get("death.respawn.none")
+            : isHost ? _texts.Get("death.respawn.host")
+            : _texts.Get("death.respawn.client", _host());
+        _load.Tooltip = _texts.Get("death.load.tooltip");
         _disconnect.Tooltip = isHost
-            ? "Stop hosting, without saving: the world stays as your last save left it - for everyone."
-            : "Leave the game. You'll come back as you were at the last save when you next join.";
+            ? _texts.Get("death.disconnect.host")
+            : _texts.Get("death.disconnect.client");
         _disconnect.Y = (isHost ? 2 : 1) * (ButtonHeight + Gap);
         Visible = true;
         _respawn.Visible = _load.Visible = _disconnect.Visible = false;
@@ -61,8 +62,9 @@ public sealed class DeathScreen : UIElement
 
     protected override void OnUpdate(double deltaTime)
     {
-        // (Gone with the death screen - a room change, a load.)
-        if (!Gm.InstanceExists(GameObjectId.o_dead_panel))
+        // (Gone with the death screen - a room change, a load. Hidden under the save menu too, which ours would sit
+        // on - and its buttons catch: the list is above us, but our hit test would still be in the way.)
+        if (!Gm.InstanceExists(GameObjectId.o_dead_panel) || Gm.InstanceExists(GameObjectId.o_saveMenu))
         {
             Visible = false;
             return;

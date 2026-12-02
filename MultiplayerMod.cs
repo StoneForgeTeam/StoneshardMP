@@ -96,8 +96,14 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
     public void Load(ModContext context)
     {
         _context = context;
-        var settings = new MpSettings(context.Settings);
-        _session = new Session(context.Manifest.Version, context.Log);
+        // The mod's texts follow the game's language through StoneForge's localization: this folder's
+        // Localization\<language>.json, read where they're used via context.Localization (the MP settings tab's
+        // labels and its page's section titles, the Multiplayer screens and dialogs, the players' panel, Follow, the
+        // session's and joining's statuses, the death screen, the party frames and turn order, and the sleep's black screen).
+        var settings = new MpSettings(context.Settings, context.Localization);
+        // The MP settings tab in the game's Settings menu (Esc -> Settings).
+        new SettingsMenuIntegration(context, settings);
+        _session = new Session(context.Manifest.Version, context.Log, context.Localization);
         _players = new PlayerManager(context, _session, () => settings.ShowNames.Value, () => _join.InSharedWorld);
         // A frame for each of the others: health, energy, level, effects, which way they are.
         _party = new PartyFrames(context, _session, settings, () => _join.InSharedWorld);
@@ -119,7 +125,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         // Shared turn-based rounds where players are together and anyone needs turns (in combat, bleeding out, on fire),
         // with their turn order shown on the HUD.
         _rounds = new TurnRounds(context, _session, _ownership, () => _join.InSharedWorld, slot => _players.UnitOf(slot));
-        context.UI.Hud.Add(new TurnOrder(_rounds, _session, () => _players.ObjectIndex));
+        context.UI.Hud.Add(new TurnOrder(_rounds, _session, () => _players.ObjectIndex, context.Localization));
         _clock = new WorldClock(context, _session, _ownership, () => _join.InSharedWorld, _ => _rounds.Active);
         // A move's time shared out: 30 seconds over the number of players in the world (a round's turn keeps its 30).
         // Only the host sleeps; everyone fades out with it, and wakes at its clock.
@@ -147,7 +153,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         // Our name to the others: the setting, or the Steam name.
         string PlayerName() => settings.Name.Value.Trim() is { Length: > 0 } name ? name : SteamName();
         // The main menu's Multiplayer screens (host, join - its dialog -, the game's Play buttons meanwhile, who's in).
-        var join = context.UI.MainMenu.Add(new JoinDialog(_session, settings, PlayerName));
+        var join = context.UI.MainMenu.Add(new JoinDialog(_session, settings, context.Localization, PlayerName));
         // The host keeps everyone's save: a client joins the host's world, or makes a character for it.
         // Which of the world's player slots each player plays: the order they joined in, unless the host swaps them.
         _slots = new WorldSlots(_session);

@@ -30,11 +30,11 @@ internal static class TurnReasons
     }
 
     /// <summary>A reason as the turn order's banner says it ("In combat"...), for us or another player.</summary>
-    public static string Say(TurnReason reason, string? who) => reason switch
+    public static string Say(ModLocalization texts, TurnReason reason, string? who) => reason switch
     {
-        TurnReason.Combat => "In combat",
-        TurnReason.BleedingOut => who == null ? "You are bleeding out" : who + " is bleeding out",
-        TurnReason.OnFire => who == null ? "You are on fire" : who + " is on fire",
+        TurnReason.Combat => texts.Get("turns.inCombat"),
+        TurnReason.BleedingOut => who == null ? texts.Get("turns.youBleedingOut") : texts.Get("turns.bleedingOut", who),
+        TurnReason.OnFire => who == null ? texts.Get("turns.youOnFire") : texts.Get("turns.onFire", who),
         _ => "",
     };
 

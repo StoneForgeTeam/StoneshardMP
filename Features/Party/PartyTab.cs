@@ -7,15 +7,18 @@ namespace StoneshardMP.Features.Party;
 internal sealed class PartyTab : UIElement
 {
     private readonly PartyFrames _frames;
+    private readonly ModLocalization _texts;
 
-    public PartyTab(PartyFrames frames)
+    public PartyTab(PartyFrames frames, ModLocalization texts)
     {
         _frames = frames;
+        _texts = texts;
         Width = PartyFrames.TabWidth;
         Height = PartyFrames.TabHeight;
     }
 
-    protected override void OnUpdate(double deltaTime) => Tooltip = _frames.Hidden ? "Show party frames" : "Hide party frames";
+    protected override void OnUpdate(double deltaTime)
+        => Tooltip = _frames.Hidden ? _texts.Get("party.showFrames") : _texts.Get("party.hideFrames");
 
     protected override void OnDraw(double x, double y)
     {

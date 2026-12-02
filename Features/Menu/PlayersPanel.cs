@@ -35,6 +35,7 @@ public sealed class PlayersPanel : UIElement
 
     private readonly Session _session;
     private readonly MpSettings _settings;
+    private readonly ModLocalization _texts;
     private readonly Func<string> _playerName;
     private readonly WorldSlots _slots;
     private readonly SlotRoster _roster;
@@ -54,10 +55,11 @@ public sealed class PlayersPanel : UIElement
     private readonly Dictionary<string, int> _avatars = new();
     private bool _stale = true;
 
-    public PlayersPanel(Session session, MpSettings settings, Func<string> playerName, WorldSlots slots, SlotRoster roster, HostLobby lobby)
+    public PlayersPanel(Session session, MpSettings settings, ModLocalization texts, Func<string> playerName, WorldSlots slots, SlotRoster roster, HostLobby lobby)
     {
         _session = session;
         _settings = settings;
+        _texts = texts;
         _playerName = playerName;
         _slots = slots;
         _roster = roster;
@@ -115,7 +117,7 @@ public sealed class PlayersPanel : UIElement
         foreach (var (slot, kick) in _kicks.ToList())
             if (kick.ArmedAt != 0 && now - kick.ArmedAt > ConfirmMs)
             {
-                kick.Button.Text = "Kick";
+                kick.Button.Text = _texts.Get("players.kick");
                 _kicks[slot] = (kick.Button, 0);
             }
     }
@@ -127,9 +129,10 @@ public sealed class PlayersPanel : UIElement
         for (int world = 0; world < Math.Max(1, _session.Limit); world++)
         {
             var character = _roster.CharacterOf(world);
-            options.Add(!_roster.Known ? $"Slot {world}"
-                : character == null ? $"{world}: new character"
-                : $"{world}: {character.Name}" + (character.Level > 0 ? $", Lv {character.Level}" : ""));
+            options.Add(!_roster.Known ? _texts.Get("players.slot", world)
+                : character == null ? _texts.Get("players.slotOption.new", world)
+                : character.Level > 0 ? _texts.Get("players.slotOption.named.level", world, character.Name, character.Level)
+                : _texts.Get("players.slotOption.named", world, character.Name));
         }
         return options;
     }
@@ -154,18 +157,16 @@ public sealed class PlayersPanel : UIElement
             var pick = Add(new UIDropdown(SlotOptions(), right - PickWidth, top + 8, PickWidth, _slots.Plays(slot))
             {
                 Tooltip = player == null
-                    ? "Which slot's character you play: the next save you load trades yours with it (and your stashes), so "
-                        + "whoever plays that slot gets yours. On the main menu, before you load."
-                    : $"Which slot's character {name} plays - and its stash - trading places with whoever has it (slot 0: "
-                        + "yours, and you take theirs). Only before they're in the world.",
+                    ? _texts.Get("players.pick.tooltip.ours")
+                    : _texts.Get("players.pick.tooltip.theirs", name),
             });
             pick.Changed += index => Pick(slot, name, player == null, index);
             _picks[slot] = pick;
             if (player == null)
                 continue;
-            var kick = Add(new UIButton("Kick", right - ButtonWidth, top + CardHeight - 8 - ButtonHeight, ButtonWidth, ButtonHeight)
+            var kick = Add(new UIButton(_texts.Get("players.kick"), right - ButtonWidth, top + CardHeight - 8 - ButtonHeight, ButtonWidth, ButtonHeight)
             {
-                Tooltip = $"Remove {name} from the game",
+                Tooltip = _texts.Get("players.kick.tooltip", name),
             });
             kick.Clicked += _ => Kick(slot, name);
             _kicks[slot] = (kick, 0);
@@ -183,14 +184,14 @@ public sealed class PlayersPanel : UIElement
             if (traded > 0 && _roster.CharacterOf(traded) == null)
             {
                 Notice(ours
-                    ? $"Slot {traded} has no character yet: you'd have none to play. Pick a slot with a character."
-                    : $"{name}'s slot has no character yet to trade for yours: you'd have none to play. Have them make one first.");
+                    ? _texts.Get("players.notice.emptySlot", traded)
+                    : _texts.Get("players.notice.emptySlot.theirs", name));
                 return;
             }
         }
         if (!_slots.Pick(slot, target))
-            Notice(ours ? "You can only change your slot on the main menu, before you load."
-                : $"{name} is already in the world: their slot can't change now.");
+            Notice(ours ? _texts.Get("players.notice.mainMenuOnly")
+                : _texts.Get("players.notice.inWorld", name));
     }
 
     private void Notice(string text)
@@ -206,7 +207,7 @@ public sealed class PlayersPanel : UIElement
             return;
         if (kick.ArmedAt == 0)
         {
-            kick.Button.Text = "Sure?";
+            kick.Button.Text = _texts.Get("players.kick.sure");
             _kicks[slot] = (kick.Button, Environment.TickCount64);
             return;
         }
@@ -228,8 +229,8 @@ public sealed class PlayersPanel : UIElement
         _pickedRead = true;
         _pickedFor = picked;
         _stale = true;
-        _pickedLine = picked == null ? "Pick a save: Continue or Load Game, then Play"
-            : "Save: " + (picked.Info?.CharacterName ?? picked.Slot.Name) + " - choose slots, then Play";
+        _pickedLine = picked == null ? _texts.Get("players.pickSave")
+            : _texts.Get("players.saveLine", picked.Info?.CharacterName ?? picked.Slot.Name);
     }
 
     private int Avatar(string name)
@@ -244,8 +245,8 @@ public sealed class PlayersPanel : UIElement
         Draw.Frame(x, y, Width, Height);
         var rows = Rows();
         string limit = _session.Mode == Session.SessionMode.Host ? $"/{_session.Limit}" : "";
-        Draw.Text(x + Pad, y + Pad + 2, _session.Mode == Session.SessionMode.Host ? "Your game" : "In the game", Gold);
-        Draw.Text(x + Width - Pad, y + Pad + 2, $"{rows.Count}{limit} players", Grey, Draw.AlignRight);
+        Draw.Text(x + Pad, y + Pad + 2, _texts.Get(_session.Mode == Session.SessionMode.Host ? "players.yourGame" : "players.inGame"), Gold);
+        Draw.Text(x + Width - Pad, y + Pad + 2, _texts.Get("players.count", $"{rows.Count}{limit}"), Grey, Draw.AlignRight);
         if (_pickedLine != null)
             Draw.Text(x + Pad, y + Pad + TitleHeight, Clip(_pickedLine, Width - Pad * 2), Grey);
         if (Noticing)
@@ -253,7 +254,7 @@ public sealed class PlayersPanel : UIElement
         for (int i = 0; i < rows.Count; i++)
             DrawCard(x + Pad, y + CardTop(i), Width - Pad * 2, rows[i]);
         if (Waiting)
-            Draw.Text(x + Width / 2, y + CardTop(rows.Count) + 4, $"Waiting for players - UDP port {_settings.Port.Value:0}", Grey,
+            Draw.Text(x + Width / 2, y + CardTop(rows.Count) + 4, _texts.Get("players.waiting", _settings.Port.Value), Grey,
                 Draw.AlignCenter, Draw.AlignTop);
     }
 
@@ -281,16 +282,17 @@ public sealed class PlayersPanel : UIElement
         Draw.Text(tx, y + 7, shown, ours ? Gold : Light);
         var tags = new List<string>();
         if (slot == 0)
-            tags.Add("host");
+            tags.Add(_texts.Get("players.host"));
         if (ours)
-            tags.Add("you");
+            tags.Add(_texts.Get("players.you"));
         if (tags.Count > 0)
             Draw.Text(tx + Draw.TextWidth(shown) + 6, y + 7, string.Join(", ", tags), Grey);
 
         // Who they'll play.
         // (Nothing to say yet - no save picked: which character is the save's to say.)
-        string who = slotRow == null || !slotRow.Known ? "Character: once a save is picked" : character == null ? "New character"
-            : character.Level > 0 ? $"{character.Name} - level {character.Level}" : character.Name;
+        string who = slotRow == null || !slotRow.Known ? _texts.Get("players.character.pending")
+            : character == null ? _texts.Get("players.character.new")
+            : character.Level > 0 ? _texts.Get("players.character.named", character.Name, character.Level) : character.Name;
         if (who.Length > 0)
             Draw.Text(tx, y + 24, Clip(who, textRight - tx), character != null ? Light : Grey);
         if (character is { Class.Length: > 0 })
@@ -298,7 +300,7 @@ public sealed class PlayersPanel : UIElement
 
         // Their world slot, and their ping.
         if (slotRow != null)
-            Draw.Text(tx, y + CardHeight - 13, $"slot {slotRow.World}", Grey);
+            Draw.Text(tx, y + CardHeight - 13, _texts.Get("players.slotTag", slotRow.World), Grey);
         // (In line with Kick, to its left - where Kick would be, on a client's screen.)
         if (player is { Ping: >= 0 } p)
             Draw.Text(x + width - 6 - (_kicks.ContainsKey(slot) ? ButtonWidth + 8 : 0), y + CardHeight - 8 - ButtonHeight / 2,

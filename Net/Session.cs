@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using LiteNetLib;
 using LiteNetLib.Utils;
+using StoneForge;
 using StoneshardMP.Net.Packets;
 using StoneshardMP.Net.Steam;
 
@@ -29,6 +30,7 @@ public sealed class Session : INetEventListener
 
     private readonly string _version;
     private readonly Action<string> _log;
+    private readonly ModLocalization _texts;
     private NetManager? _net;
     // (Its Steam side: a host's lobby friends join through, or the friend's we joined - LiteNetLib tunnelled over Steam.)
     private readonly SteamLink _steam;
@@ -42,17 +44,19 @@ public sealed class Session : INetEventListener
     // Host: clients we've kicked, till their connection's gone (to say so).
     private readonly HashSet<int> _kicked = new();
 
-    public Session(string version, Action<string> log)
+    public Session(string version, Action<string> log, ModLocalization texts)
     {
         _version = version;
         _log = log;
+        _texts = texts;
         _steam = new SteamLink(log);
+        Status = T("session.notConnected");
     }
 
     public SessionMode Mode { get; private set; }
     // Ours: 0 hosting, 1-7 as a client once the host has welcomed us, -1 not in a session (or not welcomed yet).
     public int Slot { get; private set; } = -1;
-    public string Status { get; private set; } = "Not connected";
+    public string Status { get; private set; }
     public IReadOnlyCollection<RemotePlayer> Players => _players.Values;
     public bool Connected => Slot >= 0;
     public int Limit => _limit;
@@ -75,12 +79,12 @@ public sealed class Session : INetEventListener
         if (!_net.Start(port))
         {
             _net = null;
-            SetStatus($"Couldn't host - is port {port} already in use?");
+            SetStatus(T("session.cantHost", port));
             return false;
         }
         Mode = SessionMode.Host;
         Slot = 0;
-        SetStatus($"Hosting on port {port} - waiting for players");
+        SetStatus(T("session.hosting", port));
         // (Friends can join by Steam too, when the game has it.)
         _steam.Host(port, _limit, name);
         return true;
@@ -89,7 +93,7 @@ public sealed class Session : INetEventListener
     public void Join(string address, int port, string name)
     {
         Stop("");
-        Connect(address, port, name, $"Connecting to {address}:{port}...");
+        Connect(address, port, name, T("session.connecting", address, port));
     }
 
     /// <summary>Joins a Steam friend's game: their lobby, then through Steam to them.</summary>
@@ -97,8 +101,8 @@ public sealed class Session : INetEventListener
     {
         Stop("");
         Mode = SessionMode.Client;
-        SetStatus($"Joining {friend.Name} on Steam...");
-        _steam.Join(friend, port => Connect("127.0.0.1", port, name, $"Connecting to {friend.Name} through Steam..."), why => Stop(why));
+        SetStatus(T("session.joiningSteam", friend.Name));
+        _steam.Join(friend, port => Connect("127.0.0.1", port, name, T("session.connectingSteam", friend.Name)), why => Stop(why));
     }
 
     /// <summary>Hosting: Steam's dialog to invite friends to our lobby.</summary>
@@ -137,7 +141,7 @@ public sealed class Session : INetEventListener
             return false;
         _kicked.Add(slot);
         var reason = new NetDataWriter();
-        reason.Put(PacketCodec.Encode(new RejectedPacket("The host removed you from the game")));
+        reason.Put(PacketCodec.Encode(new RejectedPacket(T("session.kicked"))));
         peer.Disconnect(reason);
         return true;
     }
@@ -163,7 +167,7 @@ public sealed class Session : INetEventListener
         Slot = -1;
         foreach (var player in gone)
             PlayerLeft?.Invoke(player);
-        SetStatus(why.Length > 0 ? why : "Not connected");
+        SetStatus(why.Length > 0 ? why : T("session.notConnected"));
     }
 
     // Each frame: LiteNetLib's events (connections, packets), handled here on the game's thread.
@@ -232,6 +236,9 @@ public sealed class Session : INetEventListener
         Changed?.Invoke();
     }
 
+    // (The mod's text for a key, with its {0}, {1}... filled.)
+    private string T(string key, params object[] args) => _texts.Get(key, args);
+
     // ---- LiteNetLib's events (on the game's thread: PollEvents) ----
 
     void INetEventListener.OnConnectionRequest(ConnectionRequest request)
@@ -261,14 +268,14 @@ public sealed class Session : INetEventListener
             string name = data.Name;
             if (protocol != Protocol)
             {
-                _log(Reject($"Version mismatch: {name} has StoneshardMP {version} (protocol {protocol}), the host has {_version} (protocol {Protocol})"));
+                _log(Reject(T("session.versionMismatch", name, version, protocol, _version, Protocol)));
                 return;
             }
             int slot = Enumerable.Range(1, _limit - 1).FirstOrDefault(s => !_players.ContainsKey(s));
             if (slot == 0)
             {
-                Reject($"The game is full ({_limit} players)");
-                _log($"{name} was turned away: the game is full");
+                Reject(T("session.gameFull", _limit));
+                _log(T("session.turnedAway", name));
                 return;
             }
             var peer = request.Accept();
@@ -280,11 +287,11 @@ public sealed class Session : INetEventListener
             peer.Send(PacketCodec.Encode(new WelcomePacket((byte)slot, roster.ToArray()), 0, slot), DeliveryMethod.ReliableOrdered);
             _net!.SendToAll(PacketCodec.Encode(new JoinedPacket((byte)slot, name, version)), DeliveryMethod.ReliableOrdered, peer);
             Add(new RemotePlayer(slot, name, version));
-            SetStatus($"{name} joined ({_players.Count + 1}/{_limit} players)");
+            SetStatus(T("session.joinedCount", name, _players.Count + 1, _limit));
         }
         catch (Exception e)
         {
-            _log("Bad connection request: " + e.Message);
+            _log(T("session.badRequest", e.Message));
             request.Reject();
         }
     }
@@ -295,7 +302,7 @@ public sealed class Session : INetEventListener
         if (Mode == SessionMode.Client)
         {
             _peers[0] = peer;
-            SetStatus("Connected - waiting for the host...");
+            SetStatus(T("session.connected"));
         }
     }
 
@@ -309,7 +316,7 @@ public sealed class Session : INetEventListener
                 return;
             Send(new LeftPacket((byte)slot));
             PlayerLeft?.Invoke(player);
-            SetStatus($"{player.Name} {(_kicked.Remove(slot) ? "was removed" : "left")} ({_players.Count + 1}/{_limit} players)");
+            SetStatus(T(_kicked.Remove(slot) ? "session.removed" : "session.leftCount", player.Name, _players.Count + 1, _limit));
             return;
         }
         if (Mode != SessionMode.Client)
@@ -317,13 +324,13 @@ public sealed class Session : INetEventListener
         string why = info.Reason switch
         {
             DisconnectReason.ConnectionRejected when info.AdditionalData.AvailableBytes > 0 => ((RejectedPacket)PacketCodec.Decode(info.AdditionalData.GetRemainingBytes(), out _, out _)).Reason,
-            DisconnectReason.ConnectionRejected => "The host turned us away",
+            DisconnectReason.ConnectionRejected => T("session.rejected"),
             // (Closed with why: kicked.)
             DisconnectReason.RemoteConnectionClose when info.AdditionalData.AvailableBytes > 0 => ((RejectedPacket)PacketCodec.Decode(info.AdditionalData.GetRemainingBytes(), out _, out _)).Reason,
-            DisconnectReason.ConnectionFailed => "No host answered",
-            DisconnectReason.Timeout => "Lost the connection to the host",
-            DisconnectReason.RemoteConnectionClose => "The host closed the game",
-            _ => "Disconnected: " + info.Reason,
+            DisconnectReason.ConnectionFailed => T("session.noHost"),
+            DisconnectReason.Timeout => T("session.lost"),
+            DisconnectReason.RemoteConnectionClose => T("session.hostClosed"),
+            _ => T("session.disconnected", info.Reason),
         };
         Stop(why);
     }
@@ -348,7 +355,7 @@ public sealed class Session : INetEventListener
             else if (Mode == SessionMode.Client && (to == Everyone || to == Slot || packet is WelcomePacket))
                 Handle(packet, from);
         }
-        catch (Exception e) { _log($"Packet receive failed: {e}"); }
+        catch (Exception e) { _log(T("session.receiveFailed", e)); }
     }
 
     private void Handle(IPacket packet, int from)
@@ -358,14 +365,14 @@ public sealed class Session : INetEventListener
             case WelcomePacket welcome when Mode == SessionMode.Client && from == 0 && Slot < 0:
                 Slot = welcome.Slot;
                 foreach (var p in welcome.Players) Add(new RemotePlayer(p.Slot, p.Name, p.Version));
-                SetStatus($"In {_players.GetValueOrDefault(0)?.Name ?? "the host"}'s game as player {Slot + 1}");
+                SetStatus(T("session.inGame", _players.GetValueOrDefault(0)?.Name ?? T("session.theHost"), Slot + 1));
                 return;
             case JoinedPacket joined when Mode == SessionMode.Client && from == 0:
                 Add(new RemotePlayer(joined.Slot, joined.Name, joined.Version));
-                SetStatus($"{joined.Name} joined");
+                SetStatus(T("session.joined", joined.Name));
                 return;
             case LeftPacket left when Mode == SessionMode.Client && from == 0:
-                if (_players.Remove(left.Slot, out var player)) { PlayerLeft?.Invoke(player); SetStatus($"{player.Name} left"); }
+                if (_players.Remove(left.Slot, out var player)) { PlayerLeft?.Invoke(player); SetStatus(T("session.left", player.Name)); }
                 return;
         }
         if (_players.TryGetValue(from, out var sender) && _handlers.TryGetValue(packet.GetType(), out var handler))
@@ -382,7 +389,7 @@ public sealed class Session : INetEventListener
     }
 
     void INetEventListener.OnNetworkError(System.Net.IPEndPoint endPoint, System.Net.Sockets.SocketError socketError)
-        => _log($"Network error ({endPoint}): {socketError}");
+        => _log(T("session.networkError", endPoint, socketError));
 
     void INetEventListener.OnNetworkReceiveUnconnected(System.Net.IPEndPoint remoteEndPoint, NetPacketReader reader, UnconnectedMessageType messageType) { }
 

@@ -24,6 +24,7 @@ public sealed class MultiplayerMenu
     private readonly ModContext _context;
     private readonly Session _session;
     private readonly MpSettings _settings;
+    private readonly ModLocalization _texts;
     private readonly Func<string> _playerName;
     private readonly JoinDialog _join;
     private readonly SteamJoinDialog _steamJoin;
@@ -47,13 +48,14 @@ public sealed class MultiplayerMenu
         _context = context;
         _session = session;
         _settings = settings;
+        _texts = context.Localization;
         _playerName = playerName;
         _join = join;
-        _steamJoin = context.UI.MainMenu.Add(new SteamJoinDialog(session, playerName));
-        _players = context.UI.MainMenu.Add(new PlayersPanel(session, settings, playerName, slots, roster, lobby));
+        _steamJoin = context.UI.MainMenu.Add(new SteamJoinDialog(session, _texts, playerName));
+        _players = context.UI.MainMenu.Add(new PlayersPanel(session, settings, _texts, playerName, slots, roster, lobby));
         // (Under the menu: the session's status, while the Multiplayer screens show or a session's on.)
         _status = context.UI.MainMenu.Add(new UILabel("", 0, 14) { Anchor = UIAnchor.Bottom, Width = 400, Align = Draw.AlignCenter, Visible = false });
-        MainMenu.AddAfter(context, VanillaButton.Play, "Multiplayer", () => Show(ScreenFor(_session.Mode)));
+        MainMenu.AddAfter(context, VanillaButton.Play, () => _texts.Get("Multiplayer"), () => Show(ScreenFor(_session.Mode)));
         session.Changed += Follow;
     }
 
@@ -82,7 +84,7 @@ public sealed class MultiplayerMenu
                 Show(ScreenFor(_session.Mode));
             }
             else
-                _context.Log($"Steam invite to {invite.Name}'s game not joined: already in a multiplayer session");
+                _context.Log(_texts.Get("menu.log.inviteBusy", invite.Name));
         }
         if (_shown == Screen.Hosting && _session.SteamHosting != _steamShown)
             _remake = true;
@@ -133,28 +135,28 @@ public sealed class MultiplayerMenu
         switch (screen)
         {
             case Screen.Multiplayer:
-                MainMenu.AddButton(_context, "Host Game", Host);
-                MainMenu.AddButton(_context, "Join Game", _join.Open);
+                MainMenu.AddButton(_context, () => _texts.Get("menu.hostGame"), Host);
+                MainMenu.AddButton(_context, () => _texts.Get("menu.joinGame"), _join.Open);
                 if (SteamLink.Available)
-                    MainMenu.AddButton(_context, "Join a Friend", _steamJoin.Open);
-                MainMenu.AddButton(_context, "Back", Close);
+                    MainMenu.AddButton(_context, () => _texts.Get("menu.joinFriend"), _steamJoin.Open);
+                MainMenu.AddButton(_context, () => _texts.Get("menu.back"), Close);
                 break;
             case Screen.Hosting:
                 // (A save picked: Play goes into it, everyone's slots as chosen. Continue picks the last save played.)
                 if (_lobby.Picked != null)
-                    MainMenu.AddButton(_context, "Play", () => _lobby.Play());
+                    MainMenu.AddButton(_context, () => _texts.Get("menu.play"), () => _lobby.Play());
                 if (SaveSlots.CurrentSave != null)
-                    MainMenu.AddButton(_context, "Continue", _lobby.PickLast);
+                    MainMenu.AddButton(_context, () => _texts.Get("menu.continue"), _lobby.PickLast);
                 // (A shared world: straight into the Adventure, no permadeath - the prologue is a world of its own. The
                 // players waiting make their characters alongside: JoinManager.)
-                MainMenu.AddButton(_context, "New Game", JoinSave.StartNew);
+                MainMenu.AddButton(_context, () => _texts.Get("menu.newGame"), JoinSave.StartNew);
                 MainMenu.AddButton(_context, VanillaButton.LoadGame);
                 if (_session.SteamHosting)
-                    MainMenu.AddButton(_context, "Invite Friends", _session.InviteSteamFriends);
-                MainMenu.AddButton(_context, "Stop Hosting", () => _session.Stop("Stopped hosting"));
+                    MainMenu.AddButton(_context, () => _texts.Get("menu.inviteFriends"), _session.InviteSteamFriends);
+                MainMenu.AddButton(_context, () => _texts.Get("menu.stopHosting"), () => _session.Stop(_texts.Get("menu.stopHosted")));
                 break;
             case Screen.Joined:
-                MainMenu.AddButton(_context, "Leave Game", () => _session.Stop("Left the game"));
+                MainMenu.AddButton(_context, () => _texts.Get("menu.leaveGame"), () => _session.Stop(_texts.Get("menu.leftGame")));
                 break;
         }
     }

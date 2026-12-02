@@ -29,6 +29,7 @@ public sealed class SleepSync
 {
     private readonly Session _session;
     private readonly Func<bool> _inSharedWorld;
+    private readonly ModLocalization _texts;
     // Host: the game's sleep (or travel) under way, and whether it's a sleep (our clients faded).
     private bool _was, _sleeping;
     // Host: where we slept, and the vigor our sleep gave us (its turns and most; 0: none yet).
@@ -45,6 +46,7 @@ public sealed class SleepSync
     {
         _session = session;
         _inSharedWorld = inSharedWorld;
+        _texts = context.Localization;
         session.On<SleepPacket>(Receive);
         Scripts.scr_smoothSaveSleep.Before(context, call =>
         {
@@ -132,7 +134,7 @@ public sealed class SleepSync
         if (packet.Asleep)
         {
             _faded = true;
-            Blackout.Show($"{from.Name} is sleeping...");
+            Blackout.Show(_texts.Get("sleep.other", from.Name));
             return;
         }
         WorldClock.ApplyClock(packet.Clock);

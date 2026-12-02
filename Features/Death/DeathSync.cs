@@ -54,7 +54,7 @@ public sealed class DeathSync
             Died();
             return false;
         });
-        _screen = context.UI.Always.Add(new DeathScreen(() => HostName, Choose));
+        _screen = context.UI.Always.Add(new DeathScreen(context.Localization, () => HostName, Choose));
         // The death screen: its own choices (Load, the log, Exit) gone - ours in their place.
         context.OnCode("gml_Object_o_dead_panel_Create_0", after: (panel, _) =>
         {
@@ -77,7 +77,7 @@ public sealed class DeathSync
     // The checkpoint's items: the host's own (kept here), a client's (sent by the host).
     private string? CheckpointItems => IsHost ? (Checkpoints.Of(0) is { } ours ? Checkpoints.InventoryOf(ours) : null) : _checkpointItems;
 
-    private string HostName => _session.Players.FirstOrDefault(p => p.Slot == 0)?.Name ?? "the host";
+    private string HostName => _session.Players.FirstOrDefault(p => p.Slot == 0)?.Name ?? _context.Localization.Get("world.theHost");
 
     public void Clear()
     {
