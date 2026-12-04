@@ -112,6 +112,9 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         _players.OwnsArea = () => _ownership.Role == AreaRole.Owner;
         // Combat where players are together: fights, noise, Determination's strikes.
         _combat = new CombatFeature(context, _session, _areaUnits, _ownership, _players, () => _join.InSharedWorld);
+        // (Running a place, a unit a follower's Planar Exchange just swapped stays put - their stand-in's stale state
+        // would push it aside.)
+        _players.JustSwapped = unit => _combat.JustSwapped(unit);
         _crimes = new CrimeSync(context, _session, _areaUnits, _ownership, () => _join.InSharedWorld);
         _talk = new TalkSync(context, _session, _areaUnits, _ownership, _players, () => _join.InSharedWorld);
         // One completed action is one world turn for everyone: a client's moves turn the host's world, the host's own

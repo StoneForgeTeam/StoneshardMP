@@ -82,6 +82,11 @@ public sealed class CombatSync
     // to the owner's units, and why it isn't sent if it isn't, goes in the log - neither reached the host in a report
     // (#29), with nothing logged on either side.
     private int _tracing;
+    // Owner: units a follower's swap (Planar Exchange) just moved - their player's stand-in, told its old cell again (a
+    // stale state sent before the swap) before the swap's own state came, would move back onto it, and MakeWay pushes the
+    // swapped unit aside. Not for a moment, while the follower's fresh state has their stand-in where the swap put it.
+    private readonly Dictionary<Instance, long> _justSwapped = new();
+    private const long SwappedKeepMs = 1500;
 
     public CombatSync(ModContext context, Session session, AreaUnits areaUnits, AreaOwnership ownership, PlayerManager players,
         Func<bool> inSharedWorld)
@@ -221,6 +226,7 @@ public sealed class CombatSync
         _actions.Clear();
         _ourActions = 0;
         _damages.Clear();
+        _justSwapped.Clear();
     }
 
     // Whether we run the place we're in with others (our units are the real ones), or follow whoever does (ours are copies).
@@ -558,6 +564,9 @@ public sealed class CombatSync
         Units.Move(unit, cell, grids, poly: false, snap: true);
         // (Moving off it cleared its cell in the collision grid - where the other one stands now.)
         Game.CallScript("scr_collision_add_enemy", grids.Controller, grids.Collisions, from.X, from.Y);
+        // (Its player's stand-in, told its old cell again - a stale state - would move back onto it, and MakeWay push it
+        // aside: not for a moment.)
+        _justSwapped[unit.Persist()] = Environment.TickCount64 + SwappedKeepMs;
         foreach (Instance moved in new[] { unit, other })
         {
             // (Our area's units: a player's stand-in has no AI to stop.)
@@ -569,6 +578,11 @@ public sealed class CombatSync
         }
         return true;
     }
+
+    // Owner: whether a unit was just put somewhere by a follower's swap (Planar Exchange) - PlayerManager's MakeWay
+    // leaves it, until the follower's fresh state has their stand-in where the swap put it.
+    public bool JustSwapped(Instance unit)
+        => _justSwapped.TryGetValue(unit.Persist(), out long until) && Environment.TickCount64 < until;
 
     // Owner: a follower's action put an effect on one of our units (in their game) - put on the real one as the game puts
     // one (with its immunities, the target's fortitude), from their stand-in: a new one, or a refresh.

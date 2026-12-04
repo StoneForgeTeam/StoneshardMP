@@ -102,6 +102,10 @@ public sealed class PlayerManager
     /// another player's on.</summary>
     public Func<bool> OwnsArea { get; set; } = () => false;
 
+    /// <summary>Whether a unit was just swapped onto its cell (a follower's Planar Exchange) - MakeWay leaves it: the
+    /// caster's stand-in, told its old cell again (a stale state), would otherwise push it aside.</summary>
+    public Func<Instance, bool> JustSwapped { get; set; } = _ => false;
+
     /// <summary>A summon's stand-in - the same object, marked mp_summon (SummonSync) - stepped and drawn by SummonSync.</summary>
     public Action<Instance>? SummonStep { get; set; }
     public Action<Instance>? SummonDraw { get; set; }
@@ -365,7 +369,7 @@ public sealed class PlayerManager
         if (unit.IsNone || !unit.Exists || unit.Get("is_poly_cell").AsBool)
             return;
         int obj = unit.Get("object_index").AsInt;
-        if (obj == _object.Index || !Gm.ObjectIsAncestor(obj, (int)GameObjectId.o_enemy))
+        if (obj == _object.Index || !Gm.ObjectIsAncestor(obj, (int)GameObjectId.o_enemy) || JustSwapped(unit))
             return;
         foreach (Cell aside in cell.Neighbours)
         {

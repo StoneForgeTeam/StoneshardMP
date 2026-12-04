@@ -31,4 +31,8 @@ public sealed class CombatFeature
 
     /// <summary>What's kept about fights under way, forgotten (a session's end).</summary>
     public void Clear() => _sync.Clear();
+
+    /// <summary>Owner: a unit a follower's Planar Exchange just swapped - PlayerManager's MakeWay leaves it (see
+    /// CombatSync.JustSwapped).</summary>
+    public bool JustSwapped(Instance unit) => _sync.JustSwapped(unit);
 }

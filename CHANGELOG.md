@@ -3,6 +3,13 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Fixed: Planar Exchange pushed the swapped enemy off the caster's old cell** (#87). A stale state of the caster - the
+  cell they'd left, sent a moment before the swap - made their stand-in move back onto it, and, running the place, our
+  game pushed the enemy aside to make way. A unit a follower just swapped now stays put for a moment, until their fresh
+  state has their stand-in where the swap put it.
+
 ## 0.6.1
 
 - **Fixed: places another player found stayed a "special location" on your map** (#62), with that as their name
