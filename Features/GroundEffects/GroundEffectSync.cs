@@ -16,7 +16,9 @@ using StoneshardMP.Net.Packets;
 namespace StoneshardMP.Features.GroundEffects;
 
 // Ground effects where players are together - fire, acid, smoke and poison clouds, blood and lava (the game's tile marks:
-// c_tile_mark, saved with a place as scr_locationRoomEntityMarksSaveDataGet keeps them) - follow the area owner's.
+// c_tile_mark, saved with a place as scr_locationRoomEntityMarksSaveDataGet keeps them) - follow the area owner's. Wormhole's
+// runes and Seal of Insight's Places of Power are shared the same way: each game's marks are its own, so a follower's copy
+// shows the rune and its player eats the buff off it.
 // - The owner sends its list when it changes (and every few seconds); each follower makes it so: what's missing is made,
 //   what the owner hasn't got is taken away, and the rest take the owner's turns left. A follower's copies don't count
 //   down on their own (each turn's tick is undone), so one never ends before the owner's does: it ends when the owner's
@@ -29,11 +31,13 @@ namespace StoneshardMP.Features.GroundEffects;
 // Each game's ground effects hurt its own player and the units in it; the owner's units are the real ones (AreaUnits).
 public sealed class GroundEffectSync
 {
-    // (Their parents: what's under each is synced too - c_skill_aura_smoke is every cloud, smoke and poison.)
+    // (Their parents: what's under each is synced too - c_skill_aura_smoke is every cloud, smoke and poison. Wormhole's
+    // marks and Seal of Insight's Places of Power are c_tile_mark children as well, so they come along with it.)
     private static readonly GameObjectId[] Kinds =
     {
         GameObjectId.o_p_fire, GameObjectId.o_inferno_tile, GameObjectId.o_bone_fire, GameObjectId.o_acidpool,
         GameObjectId.c_skill_aura_smoke, GameObjectId.o_blood_puddle, GameObjectId.o_lava_tile,
+        GameObjectId.o_wormhole_mark, GameObjectId.o_seal_of_insight,
     };
     // (The tick each kind's turn runs - user event 0; a child's may call its parent's, so each copy's is undone once a turn.)
     private static readonly string[] TurnEvents =
@@ -309,7 +313,9 @@ public sealed class GroundEffectSync
     private static void Update(Instance item, GroundEffectState had, GroundEffectState wanted)
         => Awake(item, () =>
         {
-            if (had.Duration != wanted.Duration && item.Get("duration").Kind == GmKind.Real)
+            // (A mark made without its caster - Seal of Insight's birth sets its duration after creation - has no
+            // duration variable yet: give it the owner's rather than leaving it unset for its own code to trip over.)
+            if (item.Get("duration") is not { Kind: GmKind.Real } || had.Duration != wanted.Duration)
                 item.Set("duration", wanted.Duration);
             if (wanted.Executing && !had.Executing)
                 item.Set("is_execute", true);

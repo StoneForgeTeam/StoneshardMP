@@ -3,6 +3,14 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Fixed: Wormhole's runes and Seal of Insight's "Places of Power" tiles were neither visible nor usable to the other
+  players** (#80). Both are the game's tile marks, which the ground-effects sync only knew the hazard kinds of (fire,
+  acid, smoke, poison, blood, lava), so a follower never made them. They're now sent with the ground effects: a follower
+  shows the rune and the tile, and standing on a Place of Power there takes its buff as it does in the caster's game
+  (each game's marks are its own, so the buff goes to whoever's own player stands on it).
+
 ## 0.6.1
 
 - **Fixed: places another player found stayed a "special location" on your map** (#62), with that as their name
