@@ -62,6 +62,8 @@ public static class PacketCodec
             LookPacket.PacketId => LookPacket.Read(ref reader),
             EffectPacket.PacketId => EffectPacket.Read(ref reader),
             EffectEndPacket.PacketId => EffectEndPacket.Read(ref reader),
+            BeamPacket.PacketId => BeamPacket.Read(ref reader),
+            DecalPacket.PacketId => DecalPacket.Read(ref reader),
             ProfilePacket.PacketId => ProfilePacket.Read(ref reader),
             PartyPacket.PacketId => PartyPacket.Read(ref reader),
             WorldTickPacket.PacketId => WorldTickPacket.Read(ref reader),

@@ -3,6 +3,27 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Fixed: Melting Ray showed as a short stub on the caster's tile for every player but the host** (#80). The ray is
+  drawn by its own object, one sprite every 26 px from its caster to its target, so the single sprite the effects stream
+  carries could only ever be that stub. Its two ends and its three sprites now go as a beam, and the receiving game lays
+  them along the line at the game's own angle, from the spell's first frame to its burn. The charge it's held with, its
+  release and the blast at the end of the line are streamed as they're made, as a client runs none of them.
+
+- **Fixed: effects made in the same frame could arrive as one.** The effects stream went over LiteNetLib's sequenced
+  delivery, which drops a packet a newer one overtakes: nine blast sprites made together reached the others as one.
+  They go reliably now.
+
+- **Fixed: every streamed effect shared one echo.** Instance identity was read from the game's `id` variable, which
+  comes back 0 for every instance, so effects made together overwrote each other's sprite, place and frame. Each one now
+  gets a number of the mod's own, kept as long as it lives.
+
+- **Fixed: what spells leave on the ground didn't show on the other games** - the burnt marks after a blast (a quarter of
+  a 2x2 sprite each, the quarter it was made with) and the craters Melting Ray, Flame Wave and the like leave. They fade
+  a step at a time with the world's turns rather than by the frame, so their state goes out as it changes, and stays
+  where it was left even off screen.
+
 ## 0.6.1
 
 - **Fixed: places another player found stayed a "special location" on your map** (#62), with that as their name
