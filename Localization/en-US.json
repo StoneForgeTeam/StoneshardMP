@@ -167,5 +167,7 @@
   "turns.youOnFire": "You are on fire",
   "turns.onFire": "{0} is on fire",
 
-  "sleep.other": "{0} is sleeping..."
+  "sleep.other": "{0} is sleeping...",
+  "swap": "Swap",
+  "swap.hover": "Trade places with {0}"
 }

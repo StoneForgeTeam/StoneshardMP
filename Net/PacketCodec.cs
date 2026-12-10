@@ -134,6 +134,7 @@ public static class PacketCodec
             PlayerHitPacket.PacketId => PlayerHitPacket.Read(ref reader),
             PlayerMovedPacket.PacketId => PlayerMovedPacket.Read(ref reader),
             PlayerBlockPacket.PacketId => PlayerBlockPacket.Read(ref reader),
+            SwapPacket.PacketId => SwapPacket.Read(ref reader),
             _ => throw new InvalidDataException("Unknown packet ID")
         };
         if (reader.Position != reader.Length) throw new InvalidDataException("Trailing packet data");

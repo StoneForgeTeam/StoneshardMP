@@ -109,6 +109,8 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         _party = new PartyFrames(context, _session, settings, () => _join.InSharedWorld);
         // "Follow" on another player's right-click menu: walk after them.
         _follow = new Follow(context, _session, _players);
+        // "Swap" on it: trade places with them, as the game's own swap with a character in the way does.
+        new SwapSync(context, _session, _players, () => _join.InSharedWorld);
         _effects = new EffectManager(context, _session);
         // Who runs each place players share: whoever got there first; the others follow (units, loot, fights, rounds).
         _ownership = new AreaOwnership(context, _session, () => _join.InSharedWorld);
@@ -128,6 +130,8 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         // Shared turn-based rounds where players are together and anyone needs turns (in combat, bleeding out, on fire),
         // with their turn order shown on the HUD.
         _rounds = new TurnRounds(context, _session, _ownership, () => _join.InSharedWorld, slot => _players.UnitOf(slot));
+        // (Waiting in a round, the swap is off: the menu's turns are where everyone stands - the round's word.)
+        _players.RoundActive = () => _rounds.Active;
         context.UI.Hud.Add(new TurnOrder(_rounds, _session, () => _players.ObjectIndex, context.Localization));
         _clock = new WorldClock(context, _session, _ownership, () => _join.InSharedWorld, _ => _rounds.Active);
         // A move's time shared out: 30 seconds over the number of players in the world (a round's turn keeps its 30).

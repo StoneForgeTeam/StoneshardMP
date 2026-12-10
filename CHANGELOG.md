@@ -3,6 +3,12 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **"Swap" on another player's right-click menu**: trade places with them, as the game's own swap with a
+  character in the way does (the menu's case "swap") - our half runs here, theirs from the SwapPacket's word of the
+  cell we've just left, and the turn it costs counted as any action's.
+
 ## 0.7.0
 
 - **Fixed: a crash when a second player entered Mannshire** ("Unable to find any instance for object index '-4'", in

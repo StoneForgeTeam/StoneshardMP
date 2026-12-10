@@ -167,5 +167,7 @@
   "turns.youOnFire": "你身上著火了",
   "turns.onFire": "{0} 身上著火了",
 
-  "sleep.other": "{0} 正在睡覺..."
+  "sleep.other": "{0} 正在睡覺...",
+  "swap": "對調",
+  "swap.hover": "與 {0} 對調位置"
 }

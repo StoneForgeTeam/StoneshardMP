@@ -106,6 +106,10 @@ public sealed class PlayerManager
     /// caster's stand-in, told its old cell again (a stale state), would otherwise push it aside.</summary>
     public Func<Instance, bool> JustSwapped { get; set; } = _ => false;
 
+    /// <summary>Whether a turn round is on (TurnRounds): nobody is pushed across a cell then - a round's turns are
+    /// where everyone stands.</summary>
+    public Func<bool> RoundActive { get; set; } = () => false;
+
     /// <summary>A summon's stand-in - the same object, marked mp_summon (SummonSync) - stepped and drawn by SummonSync.</summary>
     public Action<Instance>? SummonStep { get; set; }
     public Action<Instance>? SummonDraw { get; set; }
