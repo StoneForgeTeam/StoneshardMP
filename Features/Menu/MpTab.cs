@@ -22,12 +22,16 @@ public sealed class MpTab : UIScrollArea
         ("Multiplayer", new[] {
             "name",
             "showNames",
-            "partyFrames"
+            "partyFrames",
+            "showClock"
         }),
 
         ("Hosting", new[] {
             "port",
-            "maxPlayers"
+            "maxPlayers",
+            "turnMultiplier",
+            "dayLength",
+            "statusLength"
         }),
 
         // Start Drafts (Not implemented yet)

@@ -3,6 +3,40 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Added: setting of the tick rate of a day "Day length"** 
+  The day has stretched with the party for a while: a move let 30 seconds of the world's time over the players in the world, 
+  so with three a day takes three times as many moves. "Day length," how many turns a day takes over game's own 2880 (1~8);
+  at 2, a move is 15 seconds and the day twice as long. Changed in play, the clock carries on from where it is at 
+  the new rate.
+
+- **Added: setting of the statuses' length - "Status length".** Long-lasting status effects (60 round as 
+  constant), such as food, blessing, drug, medicine, training, vigor, or artifact are scaled by the multiplier: at 2, 
+  a blessing of 1440 turns lasts 2880, wherever it's made, and the party's longer day sees its meals keep pace. 
+  Automatic, it's the players in the world, the day's length's word; Manual, its own slider (1 to 8, in halves). 
+  Changed in play, the ones already on are stretched or shrunk by the same share - a player joining or leaving is 
+  such a change.
+
+- **Added: adaptive slider rule "Turn multiplier mode"** 
+  A choice control item in MP setting, providing ""Automatic" (the default)" and "Manual". Set to "Automatic"- 
+  the multiplier move as players come and go, and it gives the same word to the statuses. Manual: follows their
+  individual sliders.
+
+- **Added: the host's word on the day and the statuses' lengths.** "Turn multiplier mode", "Day length" and
+  "Status length" are the server's to set: the host's are sent to every player as they change and to each player
+  as they join, and put into the games' own settings - a client's page shows the session's rules, and one of them
+  touched in the host's game goes back to the host's word. When the session is over, the settings are each game's
+  own again.
+
+- **Added: a clock of the day over the party frames "Show clock"** 
+  The game's own 24 hours - HH:MM on a frame of the party's look, slid away with them, or where they'd
+  be - and hovering it says the day's progress in turns, one a step, anyone's, out of the day's own (the game's
+  2880 over the multiplier), and the multiplier itself. Your own look: what one screen shows is not the session's
+  to set.
+
+- What's sent between games changed: the host's rules now travel with it (protocol 55), so 0.8.0's games can no longer play with these.
+
 ## 0.8.0
 
 - **Swap places with another player** (thanks Paracehll, #100). Right-click a player standing next to you and choose

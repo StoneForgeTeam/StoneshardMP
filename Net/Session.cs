@@ -20,7 +20,8 @@ namespace StoneshardMP.Net;
 public sealed class Session : INetEventListener
 {
     // What's sent between games: raise it whenever that changes, so mismatched games refuse each other.
-    public const ushort Protocol = 54;
+    // (55: the host's word on the day's and the statuses' lengths travels with it - HostSettingsPacket.)
+    public const ushort Protocol = 55;
     public const byte Everyone = 255;
     public const int MaxPlayers = 8;
     // (The connection request's key: only StoneshardMP games answer each other.)

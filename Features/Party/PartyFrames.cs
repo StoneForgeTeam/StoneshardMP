@@ -35,7 +35,15 @@ public sealed class PartyFrames
     private readonly Session _session;
     private readonly MpSettings _settings;
     private readonly Func<bool> _inSharedWorld;
+    // The day's length in turns over the game's own (TurnTime.DayLength): the clock's tooltip says the day's
+    // progress out of it.
+    private readonly Func<double> _dayLength;
+    private readonly ModLocalization _texts;
     private readonly PartyTab _tab;
+    private readonly ClockLabel _clock;
+    // The day's progress as the tooltip last said it (a change is what's worth another string).
+    private int _progress = -1;
+    private long _dayTurns = -1;
     private readonly Dictionary<int, PartyFrame> _frames = new();
     private readonly UIScreen _screen;
     // 0: shown, 1: slid off the right edge.
@@ -43,14 +51,18 @@ public sealed class PartyFrames
     private string _sent = "";
     private DateTime _nextSend, _sentAt;
 
-    public PartyFrames(ModContext context, Session session, MpSettings settings, Func<bool> inSharedWorld)
+    public PartyFrames(ModContext context, Session session, MpSettings settings, Func<bool> inSharedWorld,
+        Func<double> dayLength)
     {
         _context = context;
         _session = session;
         _settings = settings;
         _inSharedWorld = inSharedWorld;
+        _dayLength = dayLength;
+        _texts = context.Localization;
         _screen = context.UI.Hud;
         _tab = _screen.Add(new PartyTab(this, context.Localization) { Visible = false });
+        _clock = _screen.Add(new ClockLabel { Visible = false });
         session.On<PartyPacket>((from, packet) => from.Party = PartyInfo.Parse(packet.Values));
         // (A newcomer gets ours at once.)
         session.PlayerJoined += _ => _sent = "";
@@ -70,12 +82,13 @@ public sealed class PartyFrames
         _slide += (target - _slide) * 0.25;
         if (Math.Abs(_slide - target) < 0.01)
             _slide = target;
-        Layout(show);
+        Layout(show, inGame && _settings.ShowClock.Value);
+        TellClock();
     }
 
     public void Clear()
     {
-        Layout(false);
+        Layout(false, false);
         _sent = "";
     }
 
@@ -86,7 +99,8 @@ public sealed class PartyFrames
     }
 
     // A frame for each of the others (in slot order), slid as far as the tab says; none while they're not shown.
-    private void Layout(bool show)
+    // The day's clock rides over them (or where they'd be): shown while it's asked for, slid with them.
+    private void Layout(bool show, bool clock)
     {
         var players = show ? _session.Players.OrderBy(p => p.Slot).ToList() : new List<RemotePlayer>();
         foreach (int slot in _frames.Keys.Where(slot => players.All(p => p.Slot != slot)).ToList())
@@ -111,6 +125,32 @@ public sealed class PartyFrames
         _tab.Visible = show;
         _tab.X = Draw.Width - 6 - TabWidth;
         _tab.Y = Top + (FrameHeight - TabHeight) / 2;
+        // The clock, a frame's width of its own over the stack's first frame (or where it would be).
+        _clock.Visible = clock && _slide < 1;
+        _clock.X = x;
+        _clock.Y = Top - 14 - 4;
+        _clock.Width = FrameWidth;
+        _clock.Height = 14;
+    }
+
+    // The clock's time and what its hover says: the game's 24 hours as they run, and the day's progress in world
+    // turns - one a step, anyone's - out of the day's own: 2880 of the game's over the multiplier (the players in
+    // the world). The seconds say the progress, not the displayed minute: a step is a turn, and the count moves
+    // with it.
+    private void TellClock()
+    {
+        if (!_clock.Visible || !Time.Available)
+            return;
+        GameTime now = Time.Now;
+        _clock.Label = $"{now.Hours:00}:{now.Minutes:00}";
+        long dayTurns = (long)(2880 * Math.Max(1.0, _dayLength()));
+        double secondsOfDay = now.Hours * 3600.0 + now.Minutes * 60.0 + now.Seconds;
+        int progress = (int)(secondsOfDay * dayTurns / 86400.0);
+        if (progress == _progress && dayTurns == _dayTurns)
+            return;
+        _progress = progress;
+        _dayTurns = dayTurns;
+        _clock.Tooltip = _texts.Get("clock.tooltip", progress, dayTurns, $"x{_dayLength():0.0#}");
     }
 
     // ---- ours, for the others ----

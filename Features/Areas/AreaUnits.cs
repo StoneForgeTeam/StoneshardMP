@@ -465,35 +465,40 @@ public sealed class AreaUnits
     private static List<GameEffect> ShownEffects(Instance unit) => UnitEffects.On(unit).Where(effect => effect.Shown).ToList();
 
     // Follower: a copy's effects made the owner's - each of the owner's there with its duration (made as the game makes one,
-    // from the copy itself, if it isn't), and any the owner hasn't taken off.
+    // from the copy itself, if it isn't), and any the owner hasn't taken off. (The durations are the status-length rule's
+    // word already - stretched where they were made - so the making is held inside the rule: without the hold, every map's
+    // enter stretched the copy's long statuses again, once a time.)
     private void MatchEffects(Instance unit, JsonArray hosts)
     {
         var ours = ShownEffects(unit);
-        foreach (JsonNode? entry in hosts)
+        using (Clock.StatusLength.Hold())
         {
-            if (entry is not JsonArray { Count: 2 } pair || pair[0]?.GetValue<string>() is not { } name)
-                continue;
-            double duration = Number(pair[1]);
-            int at = ours.FindIndex(e => e.Name == name);
-            if (at >= 0)
+            foreach (JsonNode? entry in hosts)
             {
-                if (ours[at].Duration != duration)
+                if (entry is not JsonArray { Count: 2 } pair || pair[0]?.GetValue<string>() is not { } name)
+                    continue;
+                double duration = Number(pair[1]);
+                int at = ours.FindIndex(e => e.Name == name);
+                if (at >= 0)
                 {
-                    Instance effect = ours[at].Instance;
-                    effect["duration"] = duration;
+                    if (ours[at].Duration != duration)
+                    {
+                        Instance effect = ours[at].Instance;
+                        effect["duration"] = duration;
+                    }
+                    ours.RemoveAt(at);
+                    continue;
                 }
-                ours.RemoveAt(at);
-                continue;
+                Instance made = UnitEffects.Create(name, unit, duration);
+                if (!made.IsNone && made.Exists)
+                    made["duration"] = duration;
             }
-            Instance made = UnitEffects.Create(name, unit, duration);
-            if (!made.IsNone && made.Exists)
-                made["duration"] = duration;
+            // (Not one our own player put on it - a debuff of ours, a spell's mark: ours to keep, whatever the owner reports.
+            // Taken off here, Wormhole's mark went with it a turn after it was cast - its Destroy clears the mark.)
+            foreach (var effect in ours)
+                if (effect.Instance.Exists && !Combat.CombatSync.IsOursDeep(effect.Instance.Get("owner")))
+                    effect.Instance.Destroy();
         }
-        // (Not one our own player put on it - a debuff of ours, a spell's mark: ours to keep, whatever the owner reports.
-        // Taken off here, Wormhole's mark went with it a turn after it was cast - its Destroy clears the mark.)
-        foreach (var effect in ours)
-            if (effect.Instance.Exists && !Combat.CombatSync.IsOursDeep(effect.Instance.Get("owner")))
-                effect.Instance.Destroy();
     }
 
     // One of the owner's units we have none bound to: our twin (same object, never bound) on the same cell - or, if
