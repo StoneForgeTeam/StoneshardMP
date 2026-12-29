@@ -24,6 +24,7 @@ public sealed class PartyFrames
     // Layout, in the UI's units.
     internal const double FrameWidth = 160, FrameHeight = 42, Gap = 4, RightMargin = 22, Top = 64;
     internal const double TabWidth = 14, TabHeight = 20;
+    internal const double ClockHeight = 20;
     // (How far the frames slide away: their width, the margin, and their status icons to their left.)
     private const double Travel = FrameWidth + RightMargin + 100;
     private const int MaxEffects = 12;
@@ -62,7 +63,9 @@ public sealed class PartyFrames
         _texts = context.Localization;
         _screen = context.UI.Hud;
         _tab = _screen.Add(new PartyTab(this, context.Localization) { Visible = false });
-        _clock = _screen.Add(new ClockLabel { Visible = false });
+        // (The clock draws at its own scale of 1 - the frames here don't scale, and the strip and its frame
+        // keep their proportions at that.)
+        _clock = _screen.Add(new ClockLabel(() => 1.0) { Visible = false });
         session.On<PartyPacket>((from, packet) => from.Party = PartyInfo.Parse(packet.Values));
         // (A newcomer gets ours at once.)
         session.PlayerJoined += _ => _sent = "";
@@ -128,9 +131,9 @@ public sealed class PartyFrames
         // The clock, a frame's width of its own over the stack's first frame (or where it would be).
         _clock.Visible = clock && _slide < 1;
         _clock.X = x;
-        _clock.Y = Top - 14 - 4;
+        _clock.Y = Top - ClockHeight - 4;
         _clock.Width = FrameWidth;
-        _clock.Height = 14;
+        _clock.Height = ClockHeight;
     }
 
     // The clock's time and what its hover says: the game's 24 hours as they run, and the day's progress in world
@@ -143,6 +146,7 @@ public sealed class PartyFrames
             return;
         GameTime now = Time.Now;
         _clock.Label = $"{now.Hours:00}:{now.Minutes:00}";
+        _clock.DayFraction = now.DayFraction;
         long dayTurns = (long)(2880 * Math.Max(1.0, _dayLength()));
         double secondsOfDay = now.Hours * 3600.0 + now.Minutes * 60.0 + now.Seconds;
         int progress = (int)(secondsOfDay * dayTurns / 86400.0);

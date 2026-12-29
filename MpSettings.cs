@@ -21,6 +21,10 @@ public sealed class MpSettings
     // The day's clock over the party frames: the game's 24 hours, its tooltip the day's progress in turns. A look
     // of our own - what one screen shows is not the session's to set.
     public ToggleSetting ShowClock { get; }
+    // UI Plus's own clock - the one it puts on the bottom panel - hidden while this is on, so ours (the
+    // party frames' clock) or nothing stands in its place. A local look like the clock's: what one screen
+    // shows is not the session's to set, and UI Plus's own "Clock" setting is left as it is.
+    public ToggleSetting HideUiPlusClock { get; }
 
     // How the day's length is set: automatic - the players in the world now, so a bigger party plays a longer
     // day - or manual, the multiplier below as it's set. The host's word, sent to the session (ServerSettings):
@@ -84,6 +88,7 @@ public sealed class MpSettings
         ShowNames = settings.Toggle("showNames", texts.Get("showNames"), true, texts.Get("showNames.tooltip"));
         PartyFrames = settings.Toggle("partyFrames", texts.Get("partyFrames"), true, texts.Get("partyFrames.tooltip"));
         ShowClock = settings.Toggle("showClock", texts.Get("showClock"), true, texts.Get("showClock.tooltip"));
+        HideUiPlusClock = settings.Toggle("hideUiPlusClock", texts.Get("hideUiPlusClock"), false, texts.Get("hideUiPlusClock.tooltip"));
         // (The options' order is the mode's meaning: 0 automatic, 1 manual.)
         TurnMultiplier = settings.Choice("turnMultiplier", texts.Get("turnMultiplier"), new[] { texts.Get("turnMultiplier.auto"), texts.Get("turnMultiplier.manual") }, defaultIndex: Automatic, texts.Get("turnMultiplier.tooltip"));
         DayLength = settings.Slider("dayLength", texts.Get("dayLength"), 1.0, min: 1.0, max: 8.0, step: 0.5, tooltip: texts.Get("dayLength.tooltip"));
@@ -114,6 +119,7 @@ public sealed class MpSettings
         _byKey["showNames"] = ShowNames;
         _byKey["partyFrames"] = PartyFrames;
         _byKey["showClock"] = ShowClock;
+        _byKey["hideUiPlusClock"] = HideUiPlusClock;
         _byKey["turnMultiplier"] = TurnMultiplier;
         _byKey["dayLength"] = DayLength;
         _byKey["statusLength"] = StatusLength;

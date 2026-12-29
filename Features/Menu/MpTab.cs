@@ -23,7 +23,8 @@ public sealed class MpTab : UIScrollArea
             "name",
             "showNames",
             "partyFrames",
-            "showClock"
+            "showClock",
+            "hideUiPlusClock"
         }),
 
         ("Hosting", new[] {

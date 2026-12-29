@@ -48,6 +48,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
     private Session _session = null!;
     private PlayerManager _players = null!;
     private PartyFrames _party = null!;
+    private UiPlusClockHide _uiPlusClock = null!;
     private EffectManager _effects = null!;
     private AreaOwnership _ownership = null!;
     private AreaUnits _areaUnits = null!;
@@ -111,6 +112,8 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         // over them, its tooltip the day's progress out of the day's length (TurnTime.DayLength; _turnTime below
         // is up before the first frame ticks).
         _party = new PartyFrames(context, _session, settings, () => _join.InSharedWorld, () => _turnTime.DayLength);
+        // UI Plus's own clock on the bottom panel, kept invisible while our setting says so (UiPlusClockHide).
+        _uiPlusClock = new UiPlusClockHide(settings.HideUiPlusClock);
         // "Follow" on another player's right-click menu: walk after them.
         _follow = new Follow(context, _session, _players);
         // "Swap" on it: trade places with them, as the game's own swap with a character in the way does.
@@ -355,6 +358,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
             Profiler.Measure(_context, "situations", _situations.Tick);
             Profiler.Measure(_context, "players", _players.Tick);
             Profiler.Measure(_context, "party", _party.Tick);
+            Profiler.Measure(_context, "ui plus clock", _uiPlusClock.Tick);
             Profiler.Measure(_context, "effects", _effects.Tick);
             Profiler.Measure(_context, "area units", _areaUnits.Tick);
             Profiler.Measure(_context, "grid repair", _gridRepair.Tick);

@@ -3,6 +3,23 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Added: "Hide UI Plus clock".** The clock UI Plus puts on the bottom panel - the frame and the day strip
+  it draws there - can be hidden from our settings: while it's on, UI Plus's clock is kept invisible (its own
+  "Clock" setting untouched), and shown again the moment the setting is turned off; a panel rebuilt while it's
+  on has its clock hidden again at once. Without UI Plus installed the setting does nothing.
+
+- **Changed: the party clock wears the sleep panel's day strip.** The clock's face is the game's own image from
+  choosing how long to sleep (s_skip_time_bg, the sprite the sleep panel draws as its background): the day's 24
+  hours across the clock at their own proportions - at whole-pixel scale, the blocky pixels of pixel art and
+  never fractionally blended - and moved left as the day runs, smoothly with the game's clock rather than an
+  hour's jump at a time: the time it is at the box's middle, the hours before it wrapped around the seam.
+  The frame is UI Plus's clock frame - the thin two-tone border, lighter corners and notched middles of its
+  s_UIP_clock_outer - drawn in code at the clock's own size, and the time's digits over the strip, in white.
+  The band stands a little taller than the old frame, giving the strip and its digits more room. The dark
+  face under the strip stands in while the game has no such sprite.
+
 ## 0.8.1
 
 - **The host sets how long a day and the long-lasting effects are** (thanks Paracehll, #106; #102, #105). New under
