@@ -33,6 +33,7 @@ using StoneshardMP.Features.Party;
 using StoneshardMP.Features.Players;
 using StoneshardMP.Features.Quests;
 using StoneshardMP.Features.Saves;
+using StoneshardMP.Features.Vision;
 using StoneshardMP.Features.World;
 using StoneshardMP.Net;
 
@@ -47,6 +48,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
     private ModContext _context = null!;
     private Session _session = null!;
     private PlayerManager _players = null!;
+    private UnspottedMarks _unspottedMarks = null!;
     private PartyFrames _party = null!;
     private EffectManager _effects = null!;
     private AreaOwnership _ownership = null!;
@@ -107,6 +109,10 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         new SettingsMenuIntegration(context, settings);
         _session = new Session(context.Manifest.Version, context.Log, context.Localization);
         _players = new PlayerManager(context, _session, () => settings.ShowNames.Value, () => _join.InSharedWorld);
+        // A player out of our vision - the game hides their stand-in as it hides an enemy - stands under the
+        // game's own "?" for as long as we can't see them (Vision\UnspottedMarks). All local: nothing sent, nothing
+        // heard of it.
+        _unspottedMarks = new UnspottedMarks(_session, _players, () => _join.InSharedWorld);
         // A frame for each of the others: health, energy, level, effects, which way they are - and the day's clock
         // over them, its tooltip the day's progress out of the day's length (TurnTime.DayLength; _turnTime below
         // is up before the first frame ticks).
@@ -270,6 +276,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
     {
         _session.Stop("");
         _players.Clear();
+        _unspottedMarks.Clear();
         _party.Clear();
         _effects.Clear();
         _ownership.Clear();
@@ -354,6 +361,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
             Profiler.Measure(_context, "contracts", _contracts.Tick);
             Profiler.Measure(_context, "situations", _situations.Tick);
             Profiler.Measure(_context, "players", _players.Tick);
+            Profiler.Measure(_context, "unspotted marks", _unspottedMarks.Tick);
             Profiler.Measure(_context, "party", _party.Tick);
             Profiler.Measure(_context, "effects", _effects.Tick);
             Profiler.Measure(_context, "area units", _areaUnits.Tick);

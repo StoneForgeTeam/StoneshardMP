@@ -3,6 +3,13 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Another player out of your sight stands under the game's "?"** - the same mark the game's hearing and the
+  Pathfinder passive put on what you can't see. Where they are is known (their game keeps telling you), so the "?"
+  says so instead of nothing: it stands over their character for as long as they're out of your vision, and comes
+  off the moment you see them.
+
 ## 0.8.1
 
 - **The host sets how long a day and the long-lasting effects are** (thanks Paracehll, #106; #102, #105). New under
