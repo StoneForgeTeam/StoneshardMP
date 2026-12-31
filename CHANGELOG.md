@@ -3,6 +3,28 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **A waiting player can inspect during a turn round.** Inspecting another player or a unit - Shift-hover, the
+  Shift-click card, "Explore" on the right-click menu - spends no turn, so it's allowed while the round waits for
+  someone else's: on enemies in battle too, whose hover and menu the game skips while its own busy word says busy
+  (the place's owner carries the held units' turn on its player the whole round, and a spell's animation or an
+  overlay says busy on its own).
+- **The inventory opens while a round waits, but its clicks and menus don't work.** The gate on the round's turns
+  counts the player as busy by the game's own word (scr_unitTurnGetTime) - but the game's windows ask
+  is_allow_actions(true) before a GUI action, and that returns true outright while no enemy is attacking
+  (in_battle): a waiting player could use, equip or drop an item, and the use itself, once the menu was up, runs
+  with no gate of its own (the item's use event ends in scr_allturn: a world turn taken on another player's turn).
+  The gate is set on is_allow_actions too now: while it isn't our turn in a round, the inventory's clicks and menus
+  are as out of reach as walking or attacking - look at what you carry all you like.
+- **A waiting player can cancel their walk during a round.** Right-clicking clears a queued path without spending a
+  turn - but the click's handler asks is_allow_actions() first, and in a shared round that says busy the whole time
+  it isn't your turn (TurnRounds): the path stayed, and the character walked on with it once the round moved. The
+  right-click is let through the gate now.
+- **The pause menu opens while a round waits.** A click on the gear button - or ESC, which sends same event on
+  it when no window is open - asks the game's busy word before it opens and turns away while it says busy, and in a
+  shared round that word says busy the whole time it isn't your turn (TurnRounds).
+
 ## 0.8.1
 
 - **The host sets how long a day and the long-lasting effects are** (thanks Paracehll, #106; #102, #105). New under

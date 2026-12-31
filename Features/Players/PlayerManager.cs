@@ -94,6 +94,9 @@ public sealed class PlayerManager
     /// <summary>The object other players' units are (o_stoneshardmp__player; -1 before the game has it).</summary>
     public int ObjectIndex => _object.Index;
 
+    /// <summary>The game name of that object - for hooking its generated events ("gml_Object_...").</summary>
+    public string ObjectName => _object.ObjectName;
+
     /// <summary>What a player (by slot) is talking or trading with here - none if it's not one we know - or null if they
     /// aren't (TalkSync): a speech cloud over them, and over it.</summary>
     public Func<int, Instance?>? TalkingTo { get; set; }

@@ -134,6 +134,8 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         // Shared turn-based rounds where players are together and anyone needs turns (in combat, bleeding out, on fire),
         // with their turn order shown on the HUD.
         _rounds = new TurnRounds(context, _session, _ownership, () => _join.InSharedWorld, slot => _players.UnitOf(slot));
+        // Looking at a unit or another player is not an action: Explore still opens while another player has the turn.
+        new InspectInRound(context, _rounds, _players);
         // (Waiting in a round, the swap is off: the menu's turns are where everyone stands - the round's word.)
         _players.RoundActive = () => _rounds.Active;
         context.UI.Hud.Add(new TurnOrder(_rounds, _session, () => _players.ObjectIndex, context.Localization));
