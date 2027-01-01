@@ -3,6 +3,16 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **The turn order sits, sizes and stacks as it's set** - a new "Turn order" section: X and Y offsets from the
+  screen's centre, a scale (0.5-2.0) over the portraits and their text, and the layout - a row across the screen
+  as it always was, or a column down it, whose-turn marker at the column's left edge and whose-turn and why text
+  relaid out to the column's left.
+- **The turn order is dragged by the right button**: held over its portraits, the right button moves it with the
+  mouse, the "Turn UI X offset" and "Turn UI Y offset" settings following it and saving, as the sliders' own do. A
+  right press over the game's windows or another mod's UI stays theirs.
+
 ## 0.8.1
 
 - **The host sets how long a day and the long-lasting effects are** (thanks Paracehll, #106; #102, #105). New under

@@ -136,7 +136,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         _rounds = new TurnRounds(context, _session, _ownership, () => _join.InSharedWorld, slot => _players.UnitOf(slot));
         // (Waiting in a round, the swap is off: the menu's turns are where everyone stands - the round's word.)
         _players.RoundActive = () => _rounds.Active;
-        context.UI.Hud.Add(new TurnOrder(_rounds, _session, () => _players.ObjectIndex, context.Localization));
+        context.UI.Hud.Add(new TurnOrder(_rounds, _session, () => _players.ObjectIndex, context.Localization, settings));
         _clock = new WorldClock(context, _session, _ownership, () => _join.InSharedWorld, _ => _rounds.Active);
         // A move's time shared out: 30 seconds over the number of players in the world (a round's turn keeps its 30).
         // Only the host sleeps; everyone fades out with it, and wakes at its clock.

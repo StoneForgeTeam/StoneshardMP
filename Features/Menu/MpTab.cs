@@ -34,6 +34,13 @@ public sealed class MpTab : UIScrollArea
             "statusLength"
         }),
 
+        ("TurnOrder", new[] {
+            // "turnUiOffsetX",
+            // "turnUiOffsetY",
+            "turnUiScale",
+            "turnDirection"
+        }),
+
         // Start Drafts (Not implemented yet)
         // ("Nameplates", new[] {
         //     "nameplateEnabled",

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using StoneForge;
 using StoneshardMP.Net;
 
@@ -21,6 +22,12 @@ public sealed class MpSettings
     // The day's clock over the party frames: the game's 24 hours, its tooltip the day's progress in turns. A look
     // of our own - what one screen shows is not the session's to set.
     public ToggleSetting ShowClock { get; }
+
+    // The turn order (under the status effects, screen centre): where it sits, how big, and which way it runs.
+    public SliderSetting TurnOffsetX { get; }
+    public SliderSetting TurnOffsetY { get; }
+    public SliderSetting TurnScale { get; }
+    public ChoiceSetting TurnDirection { get; }
 
     // How the day's length is set: automatic - the players in the world now, so a bigger party plays a longer
     // day - or manual, the multiplier below as it's set. The host's word, sent to the session (ServerSettings):
@@ -84,6 +91,16 @@ public sealed class MpSettings
         ShowNames = settings.Toggle("showNames", texts.Get("showNames"), true, texts.Get("showNames.tooltip"));
         PartyFrames = settings.Toggle("partyFrames", texts.Get("partyFrames"), true, texts.Get("partyFrames.tooltip"));
         ShowClock = settings.Toggle("showClock", texts.Get("showClock"), true, texts.Get("showClock.tooltip"));
+        TurnOffsetX = settings.Slider("turnUiOffsetX", texts.Get("turnUiOffsetX"), 0, min: -600, max: 600, step: 2, tooltip: texts.Get("turnUiOffsetX.tooltip"));
+        TurnOffsetY = settings.Slider("turnUiOffsetY", texts.Get("turnUiOffsetY"), 0, min: -200, max: 600, step: 2, tooltip: texts.Get("turnUiOffsetY.tooltip"));
+        TurnOffsetX.Format = value => value.ToString("+0;-0;0", CultureInfo.InvariantCulture);
+        TurnOffsetY.Format = value => value.ToString("+0;-0;0", CultureInfo.InvariantCulture);
+        TurnScale = settings.Slider("turnUiScale", texts.Get("turnUiScale"), 1.0, min: 0.5, max: 2.0, step: 0.1, tooltip: texts.Get("turnUiScale.tooltip"));
+        TurnScale.Format = value => $"{value:0.0}x";
+        // (ChoiceSetting saves by the option's text, so a language change gives way to the default again.)
+        TurnDirection = settings.Choice("turnDirection", texts.Get("turnDirection"),
+            new[] { texts.Get("turnLayout.horizontal"), texts.Get("turnLayout.vertical") },
+            defaultIndex: 0, texts.Get("turnDirection.tooltip"));
         // (The options' order is the mode's meaning: 0 automatic, 1 manual.)
         TurnMultiplier = settings.Choice("turnMultiplier", texts.Get("turnMultiplier"), new[] { texts.Get("turnMultiplier.auto"), texts.Get("turnMultiplier.manual") }, defaultIndex: Automatic, texts.Get("turnMultiplier.tooltip"));
         DayLength = settings.Slider("dayLength", texts.Get("dayLength"), 1.0, min: 1.0, max: 8.0, step: 0.5, tooltip: texts.Get("dayLength.tooltip"));
@@ -114,6 +131,10 @@ public sealed class MpSettings
         _byKey["showNames"] = ShowNames;
         _byKey["partyFrames"] = PartyFrames;
         _byKey["showClock"] = ShowClock;
+        // _byKey["turnUiOffsetX"] = TurnOffsetX;
+        // _byKey["turnUiOffsetY"] = TurnOffsetY;
+        _byKey["turnUiScale"] = TurnScale;
+        _byKey["turnDirection"] = TurnDirection;
         _byKey["turnMultiplier"] = TurnMultiplier;
         _byKey["dayLength"] = DayLength;
         _byKey["statusLength"] = StatusLength;

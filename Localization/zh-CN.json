@@ -1,6 +1,7 @@
 {
   "Multiplayer": "多人連線",
   "Hosting": "主持",
+  "TurnOrder": "回合",
   "Nameplates": "名牌",
   "Logs": "日誌",
   "name": "你的名字",
@@ -16,6 +17,12 @@
   "turnMultiplier.manual": "手動設定",
   "dayLength": "日長倍率",
   "statusLength": "狀態長度倍率",
+  "turnUiOffsetX": "回合 UI X 偏移",
+  "turnUiOffsetY": "回合 UI Y 偏移",
+  "turnUiScale": "回合 UI 縮放",
+  "turnDirection": "回合 UI 排列",
+  "turnLayout.horizontal": "水平",
+  "turnLayout.vertical": "垂直",
   "nameplateEnabled": "顯示名牌",
   "nameplateMode.off": "關閉",
   "nameplateMode.hover": "懸浮顯示",
@@ -33,6 +40,11 @@
   "dayLength.tooltip": "一天的回合數 × 倍率。遊戲原本為 2880：設為 2 時，一天的長度（回合數）就會變為兩倍。僅手動模式使用：自動模式以當前玩家數量為準。",
   "statusLength.tooltip": "長效狀態的回合數 × 倍率（食物、祈禱、藥物、藥品、訓練、睡覺的精力回復、神器效果）：設為 2 時，1440 回合的祝福持續 2880 回合。戰姿、暈眩、流血、中毒，以及任何按回合造成傷害的效果、毒品的戒斷反應、喝酒的過程（醉酒、酒後狀態、心神不寧）不受影響。遊玩中變更時，已在身上的效果會按相同比例拉伸或縮短。僅手動模式使用：自動模式以當前玩家數量為準。",
   
+  "turnUiOffsetX.tooltip": "回合順序相對螢幕中央的左右偏移（像素，負值向左）。",
+  "turnUiOffsetY.tooltip": "回合順序相對狀態圖示下方位置的上下偏移（像素，負值向上）。",
+  "turnUiScale.tooltip": "回合順序的整體大小——頭像與文字一起縮放（0.5-2.0；1：與遊戲 UI 相同）。",
+  "turnDirection.tooltip": "頭像橫向排成一列，或縱向排成一行（狀態標籤移到左側）。",
+
   "showNames.tooltip": "其他玩家角色頭上的名稱。",
   "partyFrames.tooltip": "畫面右側每位其他玩家的狀態框：生命、能量、等級、狀態效果與朝向。",
   "showClock.tooltip": "隊伍框上方的時間，隨隊伍人數拉伸的一天 24 小時顯示。游標停上去可看當天回合進度。",

@@ -1,6 +1,7 @@
 {
   "Multiplayer": "Multiplayer",
   "Hosting": "Hosting",
+  "TurnOrder": "Turn order",
   "Nameplates": "Nameplates",
   "Logs": "Logs",
   "name": "Your name",
@@ -16,6 +17,12 @@
   "turnMultiplier.manual": "Manual",
   "dayLength": "Day length",
   "statusLength": "Status length",
+  "turnUiOffsetX": "Turn UI X offset",
+  "turnUiOffsetY": "Turn UI Y offset",
+  "turnUiScale": "Turn UI scale",
+  "turnDirection": "Turn UI layout",
+  "turnLayout.horizontal": "Horizontal",
+  "turnLayout.vertical": "Vertical",
   "nameplateEnabled": "Show nameplates",
   "nameplateMode.off": "Off",
   "nameplateMode.hover": "On hover",
@@ -33,6 +40,11 @@
   "dayLength.tooltip": "How many turns a day takes, over the game's own 2880: at 2 a move is 15 seconds of the world's time instead of 30, and the day lasts twice as many moves. Changed in play, the clock carries on from where it is. Only the manual mode's word: automatic takes the players in the world.",
   "statusLength.tooltip": "How many turns the long-lasting status effects take, over their own - food, prayers, drugs, medicines, trainings, the sleep's vigor, the artifacts' effects: at 2, a blessing that lasts 1440 turns lasts 2880. Stances, stuns, bleedings, poisonings - anything that damages by the turn, a drug's withdrawal reaction, and the drink's own course - drunkenness, the hangover after it, the bad trip - stay as the game has them. Changed in play, the ones already on are stretched or shrunk by the same share. Only the manual mode's word: automatic takes the players in the world.",
   
+  "turnUiOffsetX.tooltip": "How far the turn order sits sideways from the screen's centre, in pixels (negative: left).",
+  "turnUiOffsetY.tooltip": "How far the turn order sits up or down from its place under the status effects, in pixels (negative: up).",
+  "turnUiScale.tooltip": "The turn order's size - the portraits and their text together (0.5-2.0; 1: as the game's UI is).",
+  "turnDirection.tooltip": "The portraits in a row across the screen, or a column down it with the labels to its left.",
+
   "showNames.tooltip": "Other players' names over their characters.",
   "partyFrames.tooltip": "A frame for each other player at the right of the screen: health, energy, level, status effects and which way they are.",
   "showClock.tooltip": "The time over the party frames, on the day's 24 hours as the party stretches it. Hover it for the day's progress in turns.",
