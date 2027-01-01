@@ -47,6 +47,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
     private ModContext _context = null!;
     private Session _session = null!;
     private PlayerManager _players = null!;
+    private Reacher _reach = null!;
     private PartyFrames _party = null!;
     private EffectManager _effects = null!;
     private AreaOwnership _ownership = null!;
@@ -61,6 +62,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
     private RecipeSync _recipes = null!;
     private SummonSync _summons = null!;
     private CaravanSync _caravan = null!;
+    private CartRide _cartRide = null!;
     private LuteSync _lute = null!;
     private BattleMusic _battleMusic = null!;
     private MapFogSync _mapFog = null!;
@@ -107,6 +109,8 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         new SettingsMenuIntegration(context, settings);
         _session = new Session(context.Manifest.Version, context.Log, context.Localization);
         _players = new PlayerManager(context, _session, () => settings.ShowNames.Value, () => _join.InSharedWorld);
+        // The rides' reach drawn on the ground (Reacher): the square around whoever's talking to the coachman.
+        _reach = new Reacher(context, _players, () => _join.InSharedWorld);
         // A frame for each of the others: health, energy, level, effects, which way they are - and the day's clock
         // over them, its tooltip the day's progress out of the day's length (TurnTime.DayLength; _turnTime below
         // is up before the first frame ticks).
@@ -128,7 +132,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         // would push it aside.)
         _players.JustSwapped = unit => _combat.JustSwapped(unit);
         _crimes = new CrimeSync(context, _session, _areaUnits, _ownership, () => _join.InSharedWorld);
-        _talk = new TalkSync(context, _session, _areaUnits, _ownership, _players, () => _join.InSharedWorld);
+        _talk = new TalkSync(context, _session, _areaUnits, _ownership, _players, _reach, () => _join.InSharedWorld);
         // One completed action is one world turn for everyone: a client's moves turn the host's world, the host's own
         // turn the clients' clocks (a place's owner moving its units, streamed to its followers by AreaUnits).
         // Shared turn-based rounds where players are together and anyone needs turns (in combat, bleeding out, on fire),
@@ -149,8 +153,10 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         _caravan = new CaravanSync(context, _session, _ownership, () => _join.InSharedWorld);
         // (Its people saved out of sight there - Verren gone for good, #107 -: placed anew.)
         new CampPeopleGuard(context);
-        // Verren's cart: the players where it leaves ride along.
+        // Verren's cart: the players where it leaves ride along. The carriage rides: the players within reach of
+        // the rider ride along in the dark, and come out where it arrives.
         new CartTravel(context, _session, () => _join.InSharedWorld);
+        _cartRide = new CartRide(context, _session, () => _join.InSharedWorld);
         // The lute: each note played is heard from the player's character in the others' games.
         _lute = new LuteSync(context, _session, _players, () => _join.InSharedWorld);
         // Battle music while anyone here fights, not only when the game's own moments ask.
@@ -292,6 +298,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
         _mapFog.Clear();
         _summons.Clear();
         _caravan.Clear();
+        _cartRide.Clear();
         _merchants.Clear();
         _chests.Clear();
         _breakables.Clear();
@@ -343,6 +350,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
             Profiler.Measure(_context, "recipes", _recipes.Tick);
             Profiler.Measure(_context, "summons", _summons.Tick);
             Profiler.Measure(_context, "caravan", _caravan.Tick);
+            Profiler.Measure(_context, "cart ride", _cartRide.Tick);
             Profiler.Measure(_context, "lute", _lute.Tick);
             Profiler.Measure(_context, "battle music", _battleMusic.Tick);
             Profiler.Measure(_context, "map fog", _mapFog.Tick);
@@ -354,6 +362,7 @@ public sealed class MultiplayerMod : IStoneMod, ITickable
             Profiler.Measure(_context, "contracts", _contracts.Tick);
             Profiler.Measure(_context, "situations", _situations.Tick);
             Profiler.Measure(_context, "players", _players.Tick);
+            Profiler.Measure(_context, "reach", _reach.Tick);
             Profiler.Measure(_context, "party", _party.Tick);
             Profiler.Measure(_context, "effects", _effects.Tick);
             Profiler.Measure(_context, "area units", _areaUnits.Tick);

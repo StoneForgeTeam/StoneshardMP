@@ -182,5 +182,8 @@
 
   "sleep.other": "{0} 正在睡覺...",
   "swap": "對調",
-  "swap.hover": "與 {0} 對調位置"
+  "swap.hover": "與 {0} 對調位置",
+
+  "cart.ride": "{0} 正在搭馬車...",
+  "cart.reselect": "請重新選擇目的地，確認馬車路費。"
 }

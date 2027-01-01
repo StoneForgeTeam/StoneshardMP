@@ -4,6 +4,7 @@ using System.Linq;
 using LiteNetLib;
 using StoneForge;
 using StoneshardMP.Features.Areas;
+using StoneshardMP.Features.Caravan;
 using StoneshardMP.Net;
 
 namespace StoneshardMP.Features.Players;
@@ -14,7 +15,7 @@ namespace StoneshardMP.Features.Players;
 public sealed class PlayerManager
 {
     // A player's look and smoothing, kept by player (a room change makes the instance again, not the look).
-    private sealed class View
+    internal sealed class View
     {
         public required RemotePlayer Player;
         public Instance Unit;
@@ -429,6 +430,9 @@ public sealed class PlayerManager
     /// <summary>The object standing for a player in our game (none if they've none here now).</summary>
     public Instance UnitOf(int slot)
         => _views.TryGetValue(slot, out var view) && !view.Unit.IsNone && view.Unit.Exists ? view.Unit : default;
+
+    // For the rides' reach (Reacher): every player's look and stand-in here, as they are.
+    internal IEnumerable<View> Views => _views.Values;
 
     // Where a player is drawn at time t: between the positions they had either side of it, or at the nearer end - and at
     // the later one across a jump (a door, a fast travel), never walked between.

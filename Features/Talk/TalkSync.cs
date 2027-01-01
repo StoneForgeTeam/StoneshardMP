@@ -55,7 +55,7 @@ public sealed class TalkSync
     private int _builtButtons, _settle;
 
     public TalkSync(ModContext context, Session session, AreaUnits areaUnits, AreaOwnership ownership, PlayerManager players,
-        Func<bool> inSharedWorld)
+        Reacher reach, Func<bool> inSharedWorld)
     {
         _context = context;
         _session = session;
@@ -65,6 +65,8 @@ public sealed class TalkSync
         session.On<TalkPacket>(Receive);
         session.PlayerLeft += player => _remote.Remove(player.Slot);
         players.TalkingTo = TalkingTo;
+        reach.TalkingDialogue = TalkingDialogue;
+        reach.OurDialogue = Ours;
         Scripts.scr_dialogue_start.Before(context, call => Starting(call.Self));
         // (A listener's window: the game doesn't move it on - not an answer, not a key.)
         Scripts.scr_dialogue_advance.Before(context, call => _panel.Exists && Combat.Handles.Kept(call.Self).Equals(_panel));
@@ -135,6 +137,26 @@ public sealed class TalkSync
             || remote.Talk.Place != OurPlayer.Place)
             return null;
         return NpcOf(remote.Talk.NpcId);
+    }
+
+    // For the rides' reach (Reacher): what a player here is in conversation with - a talk, not a trade (a
+    // trade with the coachman is no ride being arranged); null if they aren't.
+    private Instance? TalkingDialogue(int slot)
+    {
+        if (!Together || !_remote.TryGetValue(slot, out var remote) || remote.Talk.Kind != TalkKind.Dialogue
+            || remote.Talk.Place != OurPlayer.Place)
+            return null;
+        return NpcOf(remote.Talk.NpcId);
+    }
+
+    // For the rides' reach (Reacher): the NPC our own conversation is with - a talk, not a trade, and not
+    // a listener's window (that's another player's talk: theirs draws the reach) - null if we aren't in one.
+    private Instance? Ours()
+    {
+        if (!Together || _listenSlot >= 0)
+            return null;
+        Instance panel = Instances.All(GameObjectId.o_dialogue).FirstOrDefault();
+        return panel.Exists ? Instance.Of(panel.Get("owner")).Persist() : null;
     }
 
     // ---- someone else's NPC ----

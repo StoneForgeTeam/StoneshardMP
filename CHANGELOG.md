@@ -3,6 +3,33 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **The coachman charges per rider.** The player choosing the destination pays for themselves and everyone
+  within the ride's reach. The map shows the single fare and rider count (e.g. `50 x 3`) followed by the game's
+  gold icon. It checks that the player can afford the whole trip. If the count changes during confirmation,
+  choose the destination again.
+- **The carriage rides take the players around their rider along.** Whoever takes one - a coachman's paid ride, or
+  the story's ride to Brynn, the world-map carriage (type 3) the brewery dialogue starts, which no word took at all -
+  tells the others it began (`CartRidePacket`: from where they stand), and the players within its reach
+  (`CartRide.Reach` cells of their cell, in the same place) ride along in the dark - the screen taken by the
+  sleep's black ("X is taking a carriage...", `cart.ride`) - till the ride arrives (`CartRideEndPacket`: the tile
+  it made for, the hours its journey took) and they come out at the same settlement: the hours on their clock,
+  the room changed, the rest of the journey taken - the game's own arrival, without a map or cutscene of their
+  own, and the price stays the rider's (they never see the coachman's confirm). The rider gone with their ride
+  under way (a crash, a kick, the session) takes the dark with it: the players left in it stay where they stand.
+  Protocol 56, so every player needs this version.
+- **The ride's reach shows while someone is talking to the coachman.** A ride carries the players within its reach
+  of the rider, and till the ride began nothing said where that reach stood. Now, while a player here talks with
+  the coachman, the reach shows around them: the game's own ground overlay - the half-opaque white tile it
+  autotiles under the cells a ranged weapon's attack mode reaches (`o_aoe_range`, `s_aoe_area`) - on the square of
+  tiles as far as the ride takes riders from their cell (the game's tile distance counts a diagonal as one step, so
+  a square, not a circle), under the units standing in it and over the floor, at the overlay's own half opacity, for
+  as long as the talk lasts. Whoever stands in it when the talk turns to a ride rides along; drawn from the talk
+  itself (TalkSync's word, already on the wire) - no packet of its own. Verren's cart's rides take their riders by
+  the reach all the same, but no square shows around a talk with the cart.
+
+
 ## 0.8.1
 
 - **The host sets how long a day and the long-lasting effects are** (thanks Paracehll, #106; #102, #105). New under

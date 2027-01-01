@@ -21,7 +21,8 @@ public sealed class Session : INetEventListener
 {
     // What's sent between games: raise it whenever that changes, so mismatched games refuse each other.
     // (55: the host's word on the day's and the statuses' lengths travels with it - HostSettingsPacket.)
-    public const ushort Protocol = 55;
+    // (56: the carriage rides - CartRidePacket, CartRideEndPacket.)
+    public const ushort Protocol = 56;
     public const byte Everyone = 255;
     public const int MaxPlayers = 8;
     // (The connection request's key: only StoneshardMP games answer each other.)
